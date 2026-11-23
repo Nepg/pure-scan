@@ -1,5 +1,60 @@
+<template>
+  <div
+    class="scan-overlay"
+    @mousemove="handleMouseMove"
+    @contextmenu.prevent="handleRightClick"
+    @keydown.esc="handleExit"
+    tabindex="0"
+    ref="overlayRef"
+  >
+    <!-- 截图底图 -->
+    <div
+      class="screenshot-bg"
+      :style="{ backgroundImage: `url(${screenImage})` }"
+    ></div>
+    <!-- 暗色遮罩 -->
+    <div class="dark-mask"></div>
+
+    <!-- 手动框选框 -->
+    <div
+      v-if="isSelecting || selectionBox.width"
+      class="selection-box"
+      :style="selectionStyle"
+    ></div>
+
+    <!-- 顶部工具栏 -->
+    <TopToolbar
+      @full-scan="handleFullScan"
+      @manual-select="resetSelection"
+      @exit="handleExit"
+    />
+
+    <!-- 结果面板 -->
+    <ResultPanel
+      v-if="resultList.length > 0"
+      :results="resultList"
+      :style="panelStyle"
+      @close="handleExit"
+      @copy="handleCopy"
+      @open="handleOpenUrl"
+      @delete="handleDeleteResult"
+      @drag-start="handlePanelDragStart"
+    />
+
+    <!-- 设置弹窗 -->
+    <div v-if="showSettings" class="settings-modal fluent-mica">
+      <h3>设置</h3>
+      <label class="setting-item">
+        <input type="checkbox" v-model="autoCloseOnCopy" />
+        <span>复制后自动关闭（仅单结果时生效）</span>
+      </label>
+      <button class="fluent-btn" @click="showSettings = false">关闭</button>
+    </div>
+  </div>
+</template>
+
 <script setup>
-import { ref, reactive, computed, watch, onMounted, onUnmounted } from "vue";
+import { ref, reactive, computed, watch, onMounted } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
@@ -26,53 +81,11 @@ onMounted(async () => {
   autoCloseOnCopy.value = (await store.get("autoCloseOnCopy")) || false;
 
   await listen("scan:open", initScan);
+  await listen("settings:open", () => (showSettings.value = true));
 
   overlayRef.value?.focus();
-
-  // 鼠标事件统一放在 onMounted 里绑定，确保DOM已渲染
-  overlayRef.value.addEventListener("mousedown", handleMouseDown);
-  document.addEventListener("mouseup", handleMouseUp);
-
   initScan();
 });
-
-onUnmounted(() => {
-  document.removeEventListener("mouseup", handleMouseUp);
-});
-
-// 鼠标按下：开始框选
-const handleMouseDown = (e) => {
-  if (e.button !== 0) return;
-  // 点击面板、工具栏、弹窗内部不触发框选
-  if (
-    e.target.closest(".result-panel") ||
-    e.target.closest(".top-toolbar") ||
-    e.target.closest(".settings-modal")
-  )
-    return;
-
-  isSelecting.value = true;
-  selectionBox.x = e.clientX;
-  selectionBox.y = e.clientY;
-  selectionBox.width = 0;
-  selectionBox.height = 0;
-};
-
-// 鼠标抬起：结束框选并识别
-const handleMouseUp = async (e) => {
-  if (!isSelecting.value) return;
-  isSelecting.value = false;
-
-  if (Math.abs(selectionBox.width) < 10 || Math.abs(selectionBox.height) < 10)
-    return;
-
-  const results = await scanSelectionArea();
-  if (results.length > 0) {
-    resultList.value = results;
-    panelPosition.x = e.clientX;
-    panelPosition.y = e.clientY + 10;
-  }
-};
 
 // 初始化扫码：重新截图 + 重置状态
 const initScan = async () => {
@@ -95,6 +108,23 @@ const panelStyle = computed(() => ({
   top: `${panelPosition.y}px`,
 }));
 
+// 鼠标按下：开始框选
+overlayRef.value?.addEventListener("mousedown", (e) => {
+  if (e.button !== 0) return;
+  if (
+    e.target.closest(".result-panel") ||
+    e.target.closest(".top-toolbar") ||
+    e.target.closest(".settings-modal")
+  )
+    return;
+
+  isSelecting.value = true;
+  selectionBox.x = e.clientX;
+  selectionBox.y = e.clientY;
+  selectionBox.width = 0;
+  selectionBox.height = 0;
+});
+
 // 鼠标移动：更新选框/拖拽面板
 const handleMouseMove = (e) => {
   if (isDraggingPanel.value) {
@@ -106,6 +136,22 @@ const handleMouseMove = (e) => {
   selectionBox.width = e.clientX - selectionBox.x;
   selectionBox.height = e.clientY - selectionBox.y;
 };
+
+// 鼠标抬起：结束框选并识别
+document.addEventListener("mouseup", async (e) => {
+  if (!isSelecting.value) return;
+  isSelecting.value = false;
+
+  if (Math.abs(selectionBox.width) < 10 || Math.abs(selectionBox.height) < 10)
+    return;
+
+  const results = await scanSelectionArea();
+  if (results.length > 0) {
+    resultList.value = results;
+    panelPosition.x = e.clientX;
+    panelPosition.y = e.clientY + 10;
+  }
+});
 
 // 识别框选区域
 const scanSelectionArea = async () => {
@@ -148,16 +194,15 @@ const resetSelection = () => {
   Object.assign(selectionBox, { width: 0, height: 0 });
 };
 
-// 右键退出逻辑优化
+// 右键退出逻辑：面板内不退出，遮罩空白处退出
 const handleRightClick = (e) => {
-  e.preventDefault();
-  // 点击面板、工具栏、弹窗内部不退出
-  const clickInside =
+  if (
     e.target.closest(".result-panel") ||
     e.target.closest(".top-toolbar") ||
-    e.target.closest(".settings-modal");
-  if (clickInside) return;
-
+    e.target.closest(".settings-modal")
+  ) {
+    return;
+  }
   handleExit();
 };
 
@@ -198,3 +243,61 @@ watch(autoCloseOnCopy, async (val) => {
   }
 });
 </script>
+
+<style scoped>
+.scan-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  outline: none;
+  overflow: hidden;
+}
+
+.screenshot-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  z-index: 0;
+}
+
+.dark-mask {
+  position: absolute;
+  inset: 0;
+  background: var(--color-bg-mask);
+  z-index: 1;
+}
+
+.selection-box {
+  position: absolute;
+  border: 2px solid var(--color-accent);
+  background: rgba(0, 120, 212, 0.1);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.settings-modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 24px;
+  z-index: 100;
+  width: 320px;
+}
+.settings-modal h3 {
+  margin-bottom: 16px;
+  font-weight: 600;
+  font-size: 16px;
+}
+.setting-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+</style>
