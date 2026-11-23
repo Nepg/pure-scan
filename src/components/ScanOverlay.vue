@@ -54,7 +54,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch, onMounted } from "vue";
+import { ref, reactive, computed, watch, onMounted, onUnmounted } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
@@ -75,16 +75,65 @@ const showSettings = ref(false);
 const autoCloseOnCopy = ref(false);
 let store = null;
 
+// 处理鼠标按下
+function handleMouseDown(e) {
+  if (e.button !== 0) return;
+  if (
+    e.target.closest(".result-panel") ||
+    e.target.closest(".top-toolbar") ||
+    e.target.closest(".settings-modal")
+  )
+    return;
+  isSelecting.value = true;
+  selectionBox.x = e.clientX;
+  selectionBox.y = e.clientY;
+  selectionBox.width = 0;
+  selectionBox.height = 0;
+}
+
+// 鼠标抬起，识别二维码
+async function handleMouseUp(e) {
+  if (!isSelecting.value) return;
+  isSelecting.value = false;
+  if (Math.abs(selectionBox.width) < 10 || Math.abs(selectionBox.height) < 10)
+    return;
+
+  const results = await scanSelectionArea();
+  if (results.length > 0) {
+    resultList.value = results;
+    panelPosition.x = e.clientX;
+    panelPosition.y = e.clientY + 10;
+  }
+}
+
+// 全局键盘Esc
+function handleGlobalKey(e) {
+  if (e.key === "Escape") {
+    handleExit();
+  }
+}
+
 // 初始化：加载配置 + 监听原生事件
 onMounted(async () => {
   store = await Store.load("settings.json");
   autoCloseOnCopy.value = (await store.get("autoCloseOnCopy")) || false;
-
   await listen("scan:open", initScan);
   await listen("settings:open", () => (showSettings.value = true));
 
+  // ✅ 全部放到onMounted，此时DOM已经存在
+  overlayRef.value?.addEventListener("mousedown", handleMouseDown);
+  document.addEventListener("mouseup", handleMouseUp);
+  window.addEventListener("keydown", handleGlobalKey);
+
   overlayRef.value?.focus();
   initScan();
+});
+
+// ✅ 组件销毁，移除监听，防止内存泄漏
+onUnmounted(() => {
+  overlayRef.value?.removeEventListener("mousedown", handleMouseDown);
+  document.removeEventListener("mouseup", handleMouseUp);
+  window.removeEventListener("keydown", handleGlobalKey);
 });
 
 // 初始化扫码：重新截图 + 重置状态
@@ -108,23 +157,6 @@ const panelStyle = computed(() => ({
   top: `${panelPosition.y}px`,
 }));
 
-// 鼠标按下：开始框选
-overlayRef.value?.addEventListener("mousedown", (e) => {
-  if (e.button !== 0) return;
-  if (
-    e.target.closest(".result-panel") ||
-    e.target.closest(".top-toolbar") ||
-    e.target.closest(".settings-modal")
-  )
-    return;
-
-  isSelecting.value = true;
-  selectionBox.x = e.clientX;
-  selectionBox.y = e.clientY;
-  selectionBox.width = 0;
-  selectionBox.height = 0;
-});
-
 // 鼠标移动：更新选框/拖拽面板
 const handleMouseMove = (e) => {
   if (isDraggingPanel.value) {
@@ -137,35 +169,17 @@ const handleMouseMove = (e) => {
   selectionBox.height = e.clientY - selectionBox.y;
 };
 
-// 鼠标抬起：结束框选并识别
-document.addEventListener("mouseup", async (e) => {
-  if (!isSelecting.value) return;
-  isSelecting.value = false;
-
-  if (Math.abs(selectionBox.width) < 10 || Math.abs(selectionBox.height) < 10)
-    return;
-
-  const results = await scanSelectionArea();
-  if (results.length > 0) {
-    resultList.value = results;
-    panelPosition.x = e.clientX;
-    panelPosition.y = e.clientY + 10;
-  }
-});
-
 // 识别框选区域
 const scanSelectionArea = async () => {
   const img = new Image();
   img.src = screenImage.value;
   await new Promise((resolve) => (img.onload = resolve));
-
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
   const x = Math.min(selectionBox.x, selectionBox.x + selectionBox.width);
   const y = Math.min(selectionBox.y, selectionBox.y + selectionBox.height);
   const w = Math.abs(selectionBox.width);
   const h = Math.abs(selectionBox.height);
-
   canvas.width = w;
   canvas.height = h;
   ctx.drawImage(img, x, y, w, h, 0, 0, w, h);
@@ -177,13 +191,11 @@ const handleFullScan = async () => {
   const img = new Image();
   img.src = screenImage.value;
   await new Promise((resolve) => (img.onload = resolve));
-
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
   canvas.width = img.width;
   canvas.height = img.height;
   ctx.drawImage(img, 0, 0);
-
   resultList.value = scanImageFromCanvas(canvas);
   panelPosition.x = window.innerWidth / 2 - 200;
   panelPosition.y = window.innerHeight / 2 - 150;
@@ -227,7 +239,6 @@ const handlePanelDragStart = (e) => {
   isDraggingPanel.value = true;
   dragOffset.x = e.clientX - panelPosition.x;
   dragOffset.y = e.clientY - panelPosition.y;
-
   const handleUp = () => {
     isDraggingPanel.value = false;
     document.removeEventListener("mouseup", handleUp);

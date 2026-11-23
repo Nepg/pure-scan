@@ -90,21 +90,44 @@ fn main() {
                 .build(app)?;
 
             // 3. 监听托盘菜单点击事件
-            app.on_menu_event(|app, event| match event.id().as_ref() {
-                "settings" => {
-                    if let Some(win) = app.get_webview_window("scan") {
-                        let _ = win.emit("settings:open", ());
-                        let _ = win.show();
+            // 3. 监听托盘菜单点击事件
+            app.on_menu_event(|app, event| {
+                match event.id().as_ref() {
+                    "settings" => {
+                        // 打开独立设置窗口
+                        if let Some(win) = app.get_webview_window("setting") {
+                            let _ = win.show();
+                            let _ = win.set_focus();
+                        } else {
+                            // 不存在则创建
+                            let _ = tauri::WebviewWindowBuilder::from_config(
+                                app,
+                                &app.config().app.windows[1],
+                            )
+                            .unwrap()
+                            .build()
+                            .unwrap();
+                        }
                     }
-                }
-                "about" => {
-                    if let Some(win) = app.get_webview_window("scan") {
-                        let _ = win.emit("about:open", ());
-                        let _ = win.show();
+                    "about" => {
+                        if let Some(win) = app.get_webview_window("setting") {
+                            let _ = win.show();
+                            let _ = win.set_focus();
+                            let _ = win.emit("about:open", ());
+                        } else {
+                            let win = tauri::WebviewWindowBuilder::from_config(
+                                app,
+                                &app.config().app.windows[1],
+                            )
+                            .unwrap()
+                            .build()
+                            .unwrap();
+                            let _ = win.emit("about:open", ());
+                        }
                     }
+                    "quit" => app.exit(0),
+                    _ => {}
                 }
-                "quit" => app.exit(0),
-                _ => {}
             });
 
             // 4. 原有快捷键、启动通知代码保持不动

@@ -20,6 +20,18 @@
         "skipTaskbar": true,
         "visible": false,
         "resizable": false
+      },
+      {
+        "label": "setting",
+        "title": "设置",
+        "width": 360,
+        "height": 280,
+        "transparent": true,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "resizable": false,
+        "visible": false,
+        "center": true
       }
     ],
     "security": {
