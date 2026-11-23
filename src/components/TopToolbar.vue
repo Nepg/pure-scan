@@ -1,6 +1,5 @@
 <template>
   <div class="top-toolbar">
-    <button class="tool-btn" @click="$emit('full-scan')">全屏识别</button>
     <button class="tool-btn" @click="$emit('manual-select')">重新框选</button>
     <div class="spacer"></div>
     <button class="tool-btn danger" @click="$emit('exit')">退出(ESC)</button>

@@ -11,11 +11,7 @@
       class="selection-box"
       :style="selectionStyle"
     ></div>
-    <TopToolbar
-      @full-scan="handleFullScan"
-      @manual-select="resetSelection"
-      @exit="handleExit"
-    />
+    <TopToolbar @manual-select="resetSelection" @exit="handleExit" />
 
     <!-- 结果面板 -->
     <ResultPanel
@@ -187,28 +183,6 @@ async function scanSelectionArea() {
   const result = await scanImageFromCanvas(canvas);
   return result;
 }
-
-// 全屏识别
-const handleFullScan = async () => {
-  if (!screenImage.value) return;
-  const img = new Image();
-  img.src = screenImage.value;
-  await new Promise((resolve) => (img.onload = resolve));
-  const canvas = document.createElement("canvas");
-  canvas.width = img.width;
-  canvas.height = img.height;
-  const ctx = canvas.getContext("2d");
-  ctx.drawImage(img, 0, 0);
-  const res = await scanImageFromCanvas(canvas);
-  if (res.length > 0) {
-    // ✅ 全屏识别同样追加，不覆盖旧列表
-    resultList.value.push(...res);
-    panelPosition.x = 200;
-    panelPosition.y = 200;
-  } else {
-    console.log("全屏识别：没有找到二维码");
-  }
-};
 
 const resetSelection = () => {
   resultList.value = [];
