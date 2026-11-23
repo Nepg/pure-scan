@@ -5,7 +5,10 @@
   "windows": ["main", "scan", "setting"],
   "permissions": [
     "core:default",
-    "opener:allow-open-url",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "http://*" }, { "url": "https://*" }]
+    },
     "clipboard-manager:allow-write-text",
     "store:allow-load",
     "store:allow-save",

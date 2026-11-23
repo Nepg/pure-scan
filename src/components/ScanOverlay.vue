@@ -7,10 +7,14 @@
   >
     <div class="dark-mask"></div>
     <div
-      v-if="isSelecting || selectionBox.width || selectionBox.height"
+      v-if="
+        (isSelecting || selectionBox.width || selectionBox.height) &&
+        showSelection
+      "
       class="selection-box"
       :style="selectionStyle"
     ></div>
+
     <TopToolbar @manual-select="resetSelection" @exit="handleExit" />
 
     <!-- 结果面板 -->
@@ -46,9 +50,13 @@ import { Store } from "@tauri-apps/plugin-store";
 import TopToolbar from "./TopToolbar.vue";
 import ResultPanel from "./ResultPanel.vue";
 import { scanImageFromCanvas } from "../utils/qrScanner";
+import { openUrl } from "@tauri-apps/plugin-opener";
 
+// =========全部变量声明放在最前面（setup顶层，禁止await在这里）=========
 const overlayRef = ref(null);
 const screenImage = ref("");
+const showSelection = ref(false);
+
 const isSelecting = ref(false);
 const selectionBox = reactive({ x: 0, y: 0, width: 0, height: 0 });
 const resultList = ref([]);
@@ -58,8 +66,41 @@ const dragOffset = reactive({ x: 0, y: 0 });
 const showSettings = ref(false);
 const autoCloseOnCopy = ref(false);
 let store = null;
+const decodedScreenImg = ref(null);
+const handleExit = async () => {
+  await exitScanSession();
+};
 
-// 处理鼠标按下
+// 关闭扫码会话
+async function exitScanSession() {
+  await invoke("hide_scan_window");
+}
+
+// 复制单条，每次实时读磁盘配置
+async function handleCopy(text) {
+  await writeText(text);
+  const s = await Store.load("settings.json");
+  const flag = (await s.get("autoCloseOnCopy")) || false;
+  if (flag && resultList.value.length === 1) {
+    await exitScanSession();
+  }
+}
+
+// 打开链接
+const handleOpenUrl = async (rawText) => {
+  let url = rawText.trim();
+  if (!url.startsWith("http://") && !url.startsWith("https://")) {
+    console.log("非网页链接，跳过打开");
+    return;
+  }
+  try {
+    await openUrl(url);
+    await exitScanSession();
+  } catch (err) {
+    console.error("打开链接失败：", err);
+  }
+};
+
 function handleMouseDown(e) {
   if (e.button !== 0) return;
   if (
@@ -69,71 +110,55 @@ function handleMouseDown(e) {
   )
     return;
   isSelecting.value = true;
+  // ✅真正拖拽开始，才允许渲染选框
+  showSelection.value = true;
   selectionBox.x = e.clientX;
   selectionBox.y = e.clientY;
   selectionBox.width = 0;
   selectionBox.height = 0;
 }
 
-// 鼠标抬起，识别二维码
 async function handleMouseUp(e) {
   if (!isSelecting.value) return;
   isSelecting.value = false;
+  // 拖拽结束，隐藏选框
+  showSelection.value = false;
   try {
     const results = await scanSelectionArea();
     if (results.length > 0) {
-      // ✅ 追加，不是覆盖！把新结果push进数组，保留历史
       resultList.value.push(...results);
-      // 面板位置不变，不跳动；如果你想面板跟随新框，可以保留原来赋值
     }
   } catch (err) {
     console.error("识别出错", err);
   }
 }
 
-// 全局键盘Esc
+const handleMouseMove = (e) => {
+  if (isDraggingPanel.value) {
+    panelPosition.x = e.clientX - dragOffset.x;
+    panelPosition.y = e.clientY - dragOffset.y;
+    return;
+  }
+  if (!isSelecting.value) return;
+  selectionBox.width = e.clientX - selectionBox.x;
+  selectionBox.height = e.clientY - selectionBox.y;
+};
+
 function handleGlobalKey(e) {
   if (e.key === "Escape") {
-    handleExit();
+    exitScanSession();
   }
 }
 
-// 初始化：加载配置 + 监听原生事件
-onMounted(async () => {
-  store = await Store.load("settings.json");
-  autoCloseOnCopy.value = (await store.get("autoCloseOnCopy")) || false;
-  await listen("scan:open", initScan);
-  await listen("settings:open", () => (showSettings.value = true));
-
-  // ✅ 全部放到onMounted，此时DOM已经存在
-  overlayRef.value?.addEventListener("mousedown", handleMouseDown);
-  document.addEventListener("mousemove", handleMouseMove);
-  document.addEventListener("mouseup", handleMouseUp);
-  window.addEventListener("keydown", handleGlobalKey);
-
-  overlayRef.value?.focus();
-  initScan();
-});
-
-// ✅ 组件销毁，移除监听，防止内存泄漏
-onUnmounted(() => {
-  overlayRef.value?.removeEventListener("mousedown", handleMouseDown);
-  document.removeEventListener("mousemove", handleMouseMove);
-  document.removeEventListener("mouseup", handleMouseUp);
-  window.removeEventListener("keydown", handleGlobalKey);
-});
-
-// 初始化扫码：重新截图 + 重置状态
-// initScan依然调用capture_screen拿图片，只是不做背景渲染
 const initScan = async () => {
   resultList.value = [];
   Object.assign(selectionBox, { x: 0, y: 0, width: 0, height: 0 });
-  // 拿到截图base64，js内部用于二维码识别，不渲染页面背景
+  // 新会话：先屏蔽选框DOM渲染，防止旧状态闪烁
+  showSelection.value = false;
   screenImage.value = await invoke("capture_screen");
   overlayRef.value?.focus();
 };
 
-// 选框样式计算（支持反向拖拽）
 const selectionStyle = computed(() => ({
   left: `${Math.min(selectionBox.x, selectionBox.x + selectionBox.width)}px`,
   top: `${Math.min(selectionBox.y, selectionBox.y + selectionBox.height)}px`,
@@ -146,35 +171,18 @@ const panelStyle = computed(() => ({
   top: `${panelPosition.y}px`,
 }));
 
-// 鼠标移动：更新选框/拖拽面板
-const handleMouseMove = (e) => {
-  if (isDraggingPanel.value) {
-    panelPosition.x = e.clientX - dragOffset.x;
-    panelPosition.y = e.clientY - dragOffset.y;
-    return;
-  }
-  if (!isSelecting.value) return;
-  selectionBox.width = e.clientX - selectionBox.x;
-  selectionBox.height = e.clientY - selectionBox.y;
-};
-
-// 识别框选区域
 async function scanSelectionArea() {
   const img = new Image();
   img.src = screenImage.value;
   await new Promise((resolve) => (img.onload = resolve));
-
   const x = Math.min(selectionBox.x, selectionBox.x + selectionBox.width);
   const y = Math.min(selectionBox.y, selectionBox.y + selectionBox.height);
   const w = Math.abs(selectionBox.width);
   const h = Math.abs(selectionBox.height);
-
-  // ✅ 核心保护：宽高太小直接return，不进canvas逻辑，避免0宽报错
   if (w < 10 || h < 10) {
     console.log("选区太小，跳过识别");
     return [];
   }
-
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
@@ -189,7 +197,6 @@ const resetSelection = () => {
   Object.assign(selectionBox, { width: 0, height: 0 });
 };
 
-// 右键退出逻辑：面板内不退出，遮罩空白处退出
 const handleRightClick = (e) => {
   if (
     e.target.closest(".result-panel") ||
@@ -198,33 +205,11 @@ const handleRightClick = (e) => {
   ) {
     return;
   }
-  handleExit();
-};
-
-// 全局退出
-const handleExit = async () => {
-  await invoke("hide_scan_window");
-};
-
-// 复制结果 + 自动关闭逻辑
-const handleCopy = async (text) => {
-  await writeText(text);
-  if (autoCloseOnCopy.value && resultList.value.length === 1) {
-    handleExit();
-  }
-};
-
-// const handleOpenUrl = async (url) => {
-//   await open(url);
-// };
-const handleOpenUrl = async (url) => {
-  console.log("准备打开链接：", url);
-  // 后续装好插件再恢复 await openUrl(url)
+  exitScanSession();
 };
 
 const handleDeleteResult = (index) => resultList.value.splice(index, 1);
 
-// 面板拖拽
 const handlePanelDragStart = (e) => {
   isDraggingPanel.value = true;
   dragOffset.x = e.clientX - panelPosition.x;
@@ -236,12 +221,38 @@ const handlePanelDragStart = (e) => {
   document.addEventListener("mouseup", handleUp);
 };
 
-// 持久化设置
-watch(autoCloseOnCopy, async (val) => {
-  if (store) {
-    await store.set("autoCloseOnCopy", val);
+// =========生命周期钩子全部写在这里，setup顶层，没有await在前面=========
+onMounted(async () => {
+  // 所有await全部放到onMounted内部！！！！
+  store = await Store.load("settings.json");
+  autoCloseOnCopy.value = (await store.get("autoCloseOnCopy")) || false;
+
+  await listen("scan:open", initScan);
+  await listen("settings:open", () => (showSettings.value = true));
+
+  overlayRef.value?.addEventListener("mousedown", handleMouseDown);
+  document.addEventListener("mousemove", handleMouseMove);
+  document.addEventListener("mouseup", handleMouseUp);
+  window.addEventListener("keydown", handleGlobalKey);
+  overlayRef.value?.focus();
+});
+
+watch(autoCloseOnCopy, async (newVal) => {
+  if (!store) return;
+  try {
+    await store.set("autoCloseOnCopy", newVal);
     await store.save();
+    console.log("已保存配置 autoCloseOnCopy =", newVal);
+  } catch (e) {
+    console.error("保存设置失败", e);
   }
+});
+
+onUnmounted(() => {
+  overlayRef.value?.removeEventListener("mousedown", handleMouseDown);
+  document.removeEventListener("mousemove", handleMouseMove);
+  document.removeEventListener("mouseup", handleMouseUp);
+  window.removeEventListener("keydown", handleGlobalKey);
 });
 </script>
 

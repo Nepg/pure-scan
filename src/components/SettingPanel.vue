@@ -57,7 +57,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from "vue";
+import { ref, onMounted, onUnmounted, watch } from "vue";
 import { listen } from "@tauri-apps/api/event";
 import { Store } from "@tauri-apps/plugin-store";
 
@@ -82,6 +82,13 @@ onMounted(async () => {
     autoCloseOnCopy.value = (await store.get("autoCloseOnCopy")) || false;
   } catch (err) {
     console.error("store 加载失败:", err);
+  }
+});
+
+watch(autoCloseOnCopy, async (newVal) => {
+  if (store) {
+    await store.set("autoCloseOnCopy", newVal);
+    await store.save();
   }
 });
 
