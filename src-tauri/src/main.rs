@@ -54,6 +54,38 @@ fn hide_scan_window(app: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+fn open_setting(app: &tauri::AppHandle, tab: &str) {
+    if let Some(w) = app.get_webview_window("setting") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+        let _ = app.emit_to("setting", "global:open_tab", tab.to_string());
+    } else {
+        let cfg = app
+            .config()
+            .app
+            .windows
+            .iter()
+            .find(|x| x.label == "setting")
+            .unwrap()
+            .clone();
+        let win = tauri::WebviewWindowBuilder::from_config(app, &cfg)
+            .unwrap()
+            .build()
+            .unwrap();
+        let _ = win.show();
+        let _ = win.set_focus();
+
+        // 新窗口前端还没 mount 完，等 300ms 再发事件
+        let app2 = app.clone();
+        let tab2 = tab.to_string();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(300));
+            let _ = app2.emit_to("setting", "global:open_tab", tab2);
+        });
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_store::Builder::new().build())
@@ -90,46 +122,15 @@ fn main() {
                 .build(app)?;
 
             // 3. 监听托盘菜单点击事件
-            // 3. 监听托盘菜单点击事件
             app.on_menu_event(|app, event| {
+                println!("menu id = {:?}", event.id().as_ref()); // 加这行
                 match event.id().as_ref() {
-                    "settings" => {
-                        // 打开独立设置窗口
-                        if let Some(win) = app.get_webview_window("setting") {
-                            let _ = win.show();
-                            let _ = win.set_focus();
-                        } else {
-                            // 不存在则创建
-                            let _ = tauri::WebviewWindowBuilder::from_config(
-                                app,
-                                &app.config().app.windows[1],
-                            )
-                            .unwrap()
-                            .build()
-                            .unwrap();
-                        }
-                    }
-                    "about" => {
-                        if let Some(win) = app.get_webview_window("setting") {
-                            let _ = win.show();
-                            let _ = win.set_focus();
-                            let _ = win.emit("about:open", ());
-                        } else {
-                            let win = tauri::WebviewWindowBuilder::from_config(
-                                app,
-                                &app.config().app.windows[1],
-                            )
-                            .unwrap()
-                            .build()
-                            .unwrap();
-                            let _ = win.emit("about:open", ());
-                        }
-                    }
+                    "settings" => open_setting(app, "general"),
+                    "about" => open_setting(app, "about"),
                     "quit" => app.exit(0),
                     _ => {}
                 }
             });
-
             // 4. 原有快捷键、启动通知代码保持不动
             // 4. 快捷键（on_shortcut 已包含注册，删掉单独的 register，避免 HotKey 重复注册 panic）
             app.global_shortcut()

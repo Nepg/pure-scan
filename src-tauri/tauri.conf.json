@@ -24,15 +24,16 @@
       },
       {
         "label": "setting",
-        "title": "设置",
-        "width": 360,
-        "height": 280,
-        "transparent": true,
-        "decorations": false,
-        "alwaysOnTop": true,
-        "resizable": false,
+        "title": "Pure‑Scan 设置",
+        "width": 620,
+        "height": 460,
+        "fullscreen": false,
+        "transparent": false,
+        "decorations": true,
+        "alwaysOnTop": false,
+        "skipTaskbar": false,
         "visible": false,
-        "center": true
+        "resizable": true
       }
     ],
     "security": {
