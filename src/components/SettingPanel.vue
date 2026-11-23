@@ -1,66 +1,65 @@
 <template>
-  <div class="setting-window">
-    <!-- 左侧菜单栏 -->
-    <div class="sidebar">
+  <div class="setting-layout">
+    <!-- 左侧导航 -->
+    <aside class="sidebar">
       <div
-        class="menu-item"
+        class="nav-item"
         :class="{ active: activeTab === 'general' }"
         @click="activeTab = 'general'"
       >
         通用设置
       </div>
       <div
-        class="menu-item"
+        class="nav-item"
         :class="{ active: activeTab === 'about' }"
         @click="activeTab = 'about'"
       >
         关于
       </div>
-    </div>
+    </aside>
+
     <!-- 右侧内容区 -->
-    <div class="content-area">
-      <!-- 顶部标题栏：使用系统原生标题栏，移除自定义关闭按钮 -->
-      <div class="content-header">
-        <span class="title">{{
-          activeTab === "general" ? "通用设置" : "关于"
-        }}</span>
-      </div>
+    <main class="content">
       <!-- 通用设置 -->
-      <div class="content-body" v-if="activeTab === 'general'">
-        <label class="setting-row">
-          <input type="checkbox" v-model="autoCloseOnCopy" />
-          <span>复制后自动关闭扫码窗口（仅单结果时生效）</span>
-        </label>
+      <div v-if="activeTab === 'general'" class="tab-pane">
+        <div class="setting-row">
+          <label class="checkbox-label">
+            <input type="checkbox" v-model="autoCloseOnCopy" />
+            复制后自动关闭扫码窗口（仅单结果时生效）
+          </label>
+        </div>
       </div>
-      <!-- 关于 -->
-      <div class="content-body about" v-else>
-        <div class="app-name">Pure Scan</div>
-        <div class="app-desc">纯净轻量的桌面扫码工具</div>
-        <div class="info-list">
-          <div class="info-item">
-            <span class="label">版本</span>
-            <span class="value">0.1.0</span>
-          </div>
-          <div class="info-item">
-            <span class="label">技术栈</span>
-            <span class="value">Tauri 2 + Vue 3</span>
-          </div>
-          <div class="info-item">
-            <span class="label">快捷键</span>
-            <span class="value">Alt + S</span>
+
+      <!-- 关于页 -->
+      <div v-else class="tab-pane about-pane">
+        <div class="about-card">
+          <h1 class="app-name">Pure Scan</h1>
+          <p class="app-desc">纯净轻量的桌面扫码工具</p>
+
+          <div class="info-list">
+            <div class="info-row">
+              <span class="label">版本</span>
+              <span class="value">0.1.0</span>
+            </div>
+            <div class="info-row">
+              <span class="label">技术栈</span>
+              <span class="value">Tauri 2 + Vue 3</span>
+            </div>
+            <div class="info-row">
+              <span class="label">快捷键</span>
+              <span class="value">Alt + S</span>
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </main>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted, onUnmounted } from "vue";
-import { Store } from "@tauri-apps/plugin-store";
-// ❌删掉 listen_any，只用 listen
 import { listen } from "@tauri-apps/api/event";
-import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { Store } from "@tauri-apps/plugin-store";
 
 const activeTab = ref("general");
 const autoCloseOnCopy = ref(false);
@@ -68,7 +67,7 @@ let store = null;
 let unlistenFn = null;
 
 onMounted(async () => {
-  // 先注册监听，保证事件一定能接住
+  // 先注册监听，保证 Rust 事件能接住
   unlistenFn = await listen(
     "global:open_tab",
     (e) => {
@@ -77,7 +76,7 @@ onMounted(async () => {
     { target: { kind: "Any" } },
   );
 
-  // store 失败只影响这个开关，不影响窗口逻辑
+  // 加载配置（用 try/catch 防止权限报错再次阻断 UI）
   try {
     store = await Store.load("settings.json");
     autoCloseOnCopy.value = (await store.get("autoCloseOnCopy")) || false;
@@ -87,127 +86,114 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
-  if (unlistenFn) {
-    unlistenFn();
-  }
+  if (unlistenFn) unlistenFn();
 });
-
-const handleClose = () => {
-  WebviewWindow.getCurrent().hide();
-};
 </script>
 
 <style scoped>
-.setting-window {
+/* 整体布局：撑满窗口，深色背景 */
+.setting-layout {
+  display: flex;
   width: 100%;
-  height: 100%;
-  display: flex;
+  height: 100vh; /* 改成 vh，不依赖父级 */
+  background-color: #202020;
+  color: var(--color-text-primary);
   overflow: hidden;
-  background: #222222;
-  color: #fff;
-  font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
 }
 
+/* 左侧侧边栏：固定宽度，深黑背景 */
 .sidebar {
-  width: 130px;
-  border-right: 1px solid rgba(255, 255, 255, 0.12);
-  padding: 16px 0;
-  background: #1e1e1e;
-  flex-shrink: 0;
-}
-.menu-item {
-  padding: 10px 20px;
-  font-size: 13px;
-  cursor: pointer;
-  transition: background 0.15s;
-  color: rgba(255, 255, 255, 0.7);
-}
-.menu-item:hover {
-  background: rgba(255, 255, 255, 0.07);
-}
-.menu-item.active {
-  background: rgba(0, 120, 212, 0.22);
-  color: #fff;
-  border-left: 2px solid #0078d4;
-}
-
-.content-area {
-  flex: 1;
+  width: 140px;
+  background-color: #181818;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-}
-.content-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 18px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: 20px;
   flex-shrink: 0;
 }
-.title {
+
+/* 导航项 */
+.nav-item {
+  padding: 12px 20px;
+  cursor: pointer;
   font-size: 14px;
-  font-weight: 600;
+  color: #cccccc;
+  transition: all 0.2s;
 }
 
-.content-body {
-  flex: 1;
-  padding: 22px;
-  font-size: 13px;
-  overflow-y: auto;
+.nav-item:hover {
+  background-color: #2a2a2a;
+  color: #ffffff;
 }
+
+.nav-item.active {
+  background-color: #0e639c;
+  color: #ffffff;
+}
+
+/* 右侧内容区：flex 占满剩余空间 */
+.content {
+  flex: 1;
+  padding: 30px 40px;
+  overflow-y: auto;
+  background-color: #1e1e1e;
+}
+
+/* 设置行 */
 .setting-row {
+  margin-top: 10px;
+}
+
+.checkbox-label {
   display: flex;
   align-items: center;
-  gap: 10px;
-  color: rgba(255, 255, 255, 0.85);
+  gap: 8px;
+  font-size: 14px;
   cursor: pointer;
 }
 
-.about {
+/* 关于页居中排版 */
+.about-pane {
   display: flex;
-  flex-direction: column;
-  align-items: center;
   justify-content: center;
+  align-items: flex-start;
+  padding-top: 40px;
+}
+
+.about-card {
+  width: 100%;
+  max-width: 400px;
   text-align: center;
-  height: 100%;
 }
+
 .app-name {
-  font-size: 22px;
-  font-weight: 600;
+  font-size: 24px;
   margin-bottom: 8px;
+  font-weight: bold;
 }
+
 .app-desc {
+  color: #888888;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.55);
-  margin-bottom: 28px;
+  margin-bottom: 30px;
 }
+
 .info-list {
   width: 100%;
-  max-width: 260px;
-}
-.info-item {
-  display: flex;
-  justify-content: space-between;
-  padding: 7px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
-  font-size: 13px;
-}
-.info-item .label {
-  color: rgba(255, 255, 255, 0.55);
-}
-.info-item .value {
-  color: rgba(255, 255, 255, 0.92);
 }
 
-.content-body::-webkit-scrollbar {
-  width: 6px;
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid #333333;
+  font-size: 14px;
 }
-.content-body::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.18);
-  border-radius: 3px;
+
+.info-row .label {
+  color: #888888;
 }
-.content-body::-webkit-scrollbar-track {
-  background: transparent;
+
+.info-row .value {
+  color: #ffffff;
 }
 </style>
