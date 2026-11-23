@@ -279,22 +279,25 @@ watch(autoCloseOnCopy, async (val) => {
   height: 100vh;
   outline: none;
   overflow: hidden;
+  cursor: crosshair; /* 十字选框光标，Snipaste同款 */
+  user-select: none; /* 禁止选中文本 */
 }
 
 .dark-mask {
   position: absolute;
   inset: 0;
-  /* 从0.5 → 0.65，变暗一点 */
-  background: rgba(0, 0, 0, 0.65);
+  background: rgba(0, 0, 0, 0.62);
   z-index: 1;
 }
 
 .selection-box {
   position: absolute;
-  border: 2px solid var(--color-accent);
-  background: rgba(0, 120, 212, 0.1);
+  border: 2px solid #0078d4;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+  background: rgba(0, 120, 212, 0.08);
   z-index: 2;
   pointer-events: none;
+  border-radius: 2px;
 }
 
 .settings-modal {
@@ -304,25 +307,36 @@ watch(autoCloseOnCopy, async (val) => {
   transform: translate(-50%, -50%);
   padding: 24px;
   z-index: 100;
-  width: 320px;
-  background: rgba(28, 28, 28, 0.9);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
+  width: 340px;
+  background: rgba(26, 26, 26, 0.9);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  color: #fff;
 }
-
 .settings-modal h3 {
-  margin-bottom: 16px;
+  margin: 0 0 18px 0;
   font-weight: 600;
   font-size: 16px;
 }
 .setting-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 20px;
+  gap: 10px;
+  margin-bottom: 22px;
   font-size: 14px;
-  color: var(--color-text-secondary);
+  color: rgba(255, 255, 255, 0.8);
   cursor: pointer;
+}
+.fluent-btn {
+  background-color: #0078d4;
+  color: #fff;
+  border: none;
+  padding: 6px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.fluent-btn:hover {
+  background-color: #0086ec;
 }
 </style>
