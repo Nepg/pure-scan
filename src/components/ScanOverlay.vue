@@ -83,14 +83,15 @@ function handleMouseDown(e) {
 async function handleMouseUp(e) {
   if (!isSelecting.value) return;
   isSelecting.value = false;
-  if (Math.abs(selectionBox.width) < 10 || Math.abs(selectionBox.height) < 10)
-    return;
-
-  const results = await scanSelectionArea();
-  if (results.length > 0) {
-    resultList.value = results;
-    panelPosition.x = e.clientX;
-    panelPosition.y = e.clientY + 10;
+  try {
+    const results = await scanSelectionArea();
+    if (results.length > 0) {
+      // ✅ 追加，不是覆盖！把新结果push进数组，保留历史
+      resultList.value.push(...results);
+      // 面板位置不变，不跳动；如果你想面板跟随新框，可以保留原来赋值
+    }
+  } catch (err) {
+    console.error("识别出错", err);
   }
 }
 
@@ -200,7 +201,8 @@ const handleFullScan = async () => {
   ctx.drawImage(img, 0, 0);
   const res = await scanImageFromCanvas(canvas);
   if (res.length > 0) {
-    resultList.value = res;
+    // ✅ 全屏识别同样追加，不覆盖旧列表
+    resultList.value.push(...res);
     panelPosition.x = 200;
     panelPosition.y = 200;
   } else {
@@ -238,7 +240,14 @@ const handleCopy = async (text) => {
   }
 };
 
-const handleOpenUrl = (url) => window.open(url, "_blank");
+// const handleOpenUrl = async (url) => {
+//   await open(url);
+// };
+const handleOpenUrl = async (url) => {
+  console.log("准备打开链接：", url);
+  // 后续装好插件再恢复 await openUrl(url)
+};
+
 const handleDeleteResult = (index) => resultList.value.splice(index, 1);
 
 // 面板拖拽
@@ -275,7 +284,8 @@ watch(autoCloseOnCopy, async (val) => {
 .dark-mask {
   position: absolute;
   inset: 0;
-  background: var(--color-bg-mask);
+  /* 从0.5 → 0.65，变暗一点 */
+  background: rgba(0, 0, 0, 0.65);
   z-index: 1;
 }
 
@@ -295,7 +305,12 @@ watch(autoCloseOnCopy, async (val) => {
   padding: 24px;
   z-index: 100;
   width: 320px;
+  background: rgba(28, 28, 28, 0.9);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
 }
+
 .settings-modal h3 {
   margin-bottom: 16px;
   font-weight: 600;

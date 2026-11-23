@@ -99,6 +99,11 @@ const isUrl = (text) => /^https?:\/\/.+/i.test(text);
   flex-direction: column;
   z-index: 20;
   overflow: hidden;
+  /* 增加底色：深色半不透明，毛玻璃效果 */
+  background: rgba(28, 28, 28, 0.88);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
 }
 
 .panel-header {

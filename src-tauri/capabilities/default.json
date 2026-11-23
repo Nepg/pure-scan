@@ -5,8 +5,11 @@
   "windows": ["main", "scan"],
   "permissions": [
     "core:default",
-    "opener:default",
-    "clipboard-manager:default",
-    "store:default"
+    "opener:allow-open-url",
+    "clipboard-manager:allow-write-text",
+    "store:allow-load",
+    "store:allow-save",
+    "store:allow-set",
+    "store:allow-get"
   ]
 }

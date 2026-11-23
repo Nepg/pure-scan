@@ -90,8 +90,9 @@ const handleClose = () => {
   width: 100vw;
   height: 100vh;
   display: flex;
-  background: rgba(32, 32, 32, 0.9);
-  backdrop-filter: blur(20px);
+  /* 调高不透明度，不要太透 */
+  background: rgba(24, 24, 24, 0.92);
+  backdrop-filter: blur(16px);
   color: #fff;
   font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
 }
