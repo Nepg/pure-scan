@@ -1,5 +1,4 @@
 {
-  "$schema": "https://schema.tauri.app/config/2",
   "productName": "pure-scan",
   "version": "0.1.0",
   "identifier": "com.digital.pure-scan",
@@ -12,15 +11,22 @@
   "app": {
     "windows": [
       {
+        "label": "scan",
         "title": "pure-scan",
-        "width": 800,
-        "height": 600
+        "fullscreen": true,
+        "transparent": true,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "resizable": false
       }
     ],
     "security": {
       "csp": null
     }
   },
+  "plugins": {},
   "bundle": {
     "active": true,
     "targets": "all",
