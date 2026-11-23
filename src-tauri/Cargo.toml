@@ -13,27 +13,30 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-# 核心依赖：开启内置托盘功能，透明窗口无需 feature
+# Tauri 核心
 tauri = { version = "2", features = ["tray-icon"] }
-# 官方插件全部用 crates.io 正式版，版本统一无冲突
+
+# 官方插件
 tauri-plugin-opener = "2"
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-notification = "2"
 tauri-plugin-store = "2"
 tauri-plugin-clipboard-manager = "2"
 
+# 序列化
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
-# 截图与工具依赖
+# 截图与图像
 xcap = "0.0.10"
-image = "0.25"
+image = { version = "0.25", default-features = false, features = ["png"] }
 base64 = "0.22"
-anyhow = "1.0"
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-single-instance = "2"
 
 [profile.release]
 codegen-units = 1
 lto = true
 opt-level = 3
-panic = "abort"
 strip = true

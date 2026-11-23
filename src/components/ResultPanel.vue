@@ -1,9 +1,9 @@
 <template>
-  <div class="result-panel fluent-mica" @mousedown.stop>
+  <div class="result-panel" @mousedown.stop>
     <!-- 标题行 -->
     <div class="panel-header" @mousedown="$emit('drag-start', $event)">
       <span class="panel-title">扫码结果 ({{ results.length }})</span>
-      <button class="fluent-btn fluent-btn-danger" @click="$emit('close')">
+      <button class="btn-close" @click="$emit('close')" title="关闭面板">
         ×
       </button>
     </div>
@@ -19,9 +19,9 @@
         <span>全选</span>
       </label>
       <div class="selected-info">
-        <span v-if="selectedCount > 0">已选 ({{ selectedCount }}) 个</span>
+        <span v-if="selectedCount > 0">已选 ({{ selectedCount }})</span>
         <button
-          class="fluent-btn"
+          class="btn-primary"
           :disabled="selectedCount === 0"
           @click="copySelected"
         >
@@ -32,7 +32,12 @@
 
     <!-- 结果列表 -->
     <div class="result-list">
-      <div v-for="(item, index) in results" :key="index" class="result-item">
+      <div
+        v-for="(item, index) in results"
+        :key="index"
+        class="result-item"
+        :class="{ 'item-is-url': isUrl(item) }"
+      >
         <input
           type="checkbox"
           v-model="selectedIndexes"
@@ -44,15 +49,12 @@
           <button class="item-btn" @click="$emit('copy', item)">复制</button>
           <button
             v-if="isUrl(item)"
-            class="item-btn"
+            class="item-btn accent"
             @click="$emit('open', item)"
           >
             打开
           </button>
-          <button
-            class="item-btn item-btn-delete"
-            @click="$emit('delete', index)"
-          >
+          <button class="item-btn danger" @click="$emit('delete', index)">
             删除
           </button>
         </div>
@@ -70,6 +72,7 @@ const emit = defineEmits(["close", "copy", "open", "delete", "drag-start"]);
 
 const selectedIndexes = ref([]);
 const selectedCount = computed(() => selectedIndexes.value.length);
+
 const isAllSelected = computed(
   () =>
     props.results.length > 0 &&
@@ -93,18 +96,32 @@ const isUrl = (text) => /^https?:\/\/.+/i.test(text);
 <style scoped>
 .result-panel {
   position: absolute;
-  width: 420px;
-  max-height: 520px;
+  width: 440px;
+  max-height: 540px;
   display: flex;
   flex-direction: column;
   z-index: 20;
   overflow: hidden;
-  background: rgba(26, 26, 26, 0.9);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 10px;
-  color: #ffffff;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+
+  background: var(--flyout-bg);
+  backdrop-filter: blur(var(--flyout-blur));
+  -webkit-backdrop-filter: blur(var(--flyout-blur));
+  border: 1px solid var(--flyout-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-flyout);
+
+  animation: panel-enter 220ms cubic-bezier(0.2, 0, 0.2, 1);
+}
+
+@keyframes panel-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .panel-header {
@@ -113,30 +130,32 @@ const isUrl = (text) => /^https?:\/\/.+/i.test(text);
   justify-content: space-between;
   padding: 12px 16px;
   cursor: move;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 .panel-title {
   font-size: 14px;
   font-weight: 600;
-  color: #fff;
+  color: var(--text-primary);
 }
-.fluent-btn-danger {
+
+.btn-close {
   background: transparent;
-  color: rgba(255, 255, 255, 0.75);
   border: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 4px;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: background var(--transition-fast);
 }
-.fluent-btn-danger:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+.btn-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-primary);
 }
 
 .panel-actions {
@@ -144,88 +163,107 @@ const isUrl = (text) => /^https?:\/\/.+/i.test(text);
   align-items: center;
   justify-content: space-between;
   padding: 10px 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--text-secondary);
 }
+
 .select-all {
   display: flex;
   align-items: center;
   gap: 6px;
   cursor: pointer;
 }
+
 .selected-info {
   display: flex;
   gap: 8px;
   align-items: center;
 }
-.selected-info button {
-  background: #0078d4;
+
+.btn-primary {
+  background: var(--accent);
   color: #fff;
   border: none;
-  padding: 4px 10px;
-  border-radius: 5px;
+  padding: 5px 11px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   font-size: 12px;
+  transition: opacity var(--transition-fast);
 }
-.selected-info button:disabled {
+.btn-primary:disabled {
   opacity: 0.35;
   cursor: not-allowed;
 }
 
 .result-list {
   flex: 1;
-  overflow‑y: auto;
+  overflow-y: auto;
   padding: 4px 0;
 }
+
 .result-item {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 16px;
-  transition: background 0.15s;
+  padding: 11px 16px;
+  transition: background var(--transition-fast);
 }
 .result-item:hover {
   background: rgba(255, 255, 255, 0.06);
 }
+
 .item-text {
   flex: 1;
   font-size: 13px;
   overflow: hidden;
-  text‑overflow: ellipsis;
-  white‑space: nowrap;
-  color: rgba(255, 255, 255, 0.88);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
 }
-.item‑actions {
-  display: flex;
-  gap: 6px;
-  flex‑shrink: 0;
-}
-.item‑btn {
-  padding: 3px 9px;
-  font‑size: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  background: transparent;
-  color: #54a8ff;
-  cursor: pointer;
-  border‑radius: 5px;
-}
-.item‑btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
-.item‑btn‑delete {
-  color: #ff6464;
+/* URL链接条目文字高亮 */
+.item-is-url .item-text {
+  color: #73b8ff;
 }
 
-/* 滚动条美化 windows风格 */
-.result‑list::-webkit‑scrollbar {
+.item-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.item-btn {
+  padding: 4px 10px;
+  font-size: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-fast);
+}
+.item-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+}
+.item-btn.accent {
+  border-color: rgba(0, 132, 255, 0.35);
+  color: #73b8ff;
+}
+.item-btn.danger {
+  border-color: rgba(255, 69, 69, 0.3);
+  color: #ff7878;
+}
+
+/* 滚动条美化 */
+.result-list::-webkit-scrollbar {
   width: 6px;
 }
-.result‑list::-webkit‑scrollbar‑thumb {
-  background: rgba(255, 255, 255, 0.18);
-  border‑radius: 3px;
+.result-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 3px;
 }
-.result‑list::-webkit‑scrollbar‑track {
+.result-list::-webkit-scrollbar-track {
   background: transparent;
 }
 </style>

@@ -30,7 +30,7 @@
     />
 
     <!-- 设置弹窗 -->
-    <div v-if="showSettings" class="settings-modal fluent-mica">
+    <div v-if="showSettings" class="settings-modal">
       <h3>设置</h3>
       <label class="setting-item">
         <input type="checkbox" v-model="autoCloseOnCopy" />
@@ -52,11 +52,10 @@ import ResultPanel from "./ResultPanel.vue";
 import { scanImageFromCanvas } from "../utils/qrScanner";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
-// =========全部变量声明放在最前面（setup顶层，禁止await在这里）=========
+// -------------- 变量定义 --------------
 const overlayRef = ref(null);
 const screenImage = ref("");
 const showSelection = ref(false);
-
 const isSelecting = ref(false);
 const selectionBox = reactive({ x: 0, y: 0, width: 0, height: 0 });
 const resultList = ref([]);
@@ -65,30 +64,34 @@ const isDraggingPanel = ref(false);
 const dragOffset = reactive({ x: 0, y: 0 });
 const showSettings = ref(false);
 const autoCloseOnCopy = ref(false);
-let store = null;
-const decodedScreenImg = ref(null);
-const handleExit = async () => {
-  await exitScanSession();
-};
 
-// 关闭扫码会话
+let store = null;
+let unlistenScanOpen = null;
+let unlistenSettingsOpen = null;
+
+// -------------- 工具函数 --------------
+/** 关闭扫码会话，隐藏窗口 */
 async function exitScanSession() {
   await invoke("hide_scan_window");
 }
 
-// 复制单条，每次实时读磁盘配置
+const handleExit = async () => {
+  await exitScanSession();
+};
+
+/** 复制单条结果 */
 async function handleCopy(text) {
   await writeText(text);
-  const s = await Store.load("settings.json");
-  const flag = (await s.get("autoCloseOnCopy")) || false;
+  // 使用内存store实例，不再每次重新load磁盘
+  const flag = store ? (await store.get("autoCloseOnCopy")) || false : false;
   if (flag && resultList.value.length === 1) {
     await exitScanSession();
   }
 }
 
-// 打开链接
+/** 打开网页链接 */
 const handleOpenUrl = async (rawText) => {
-  let url = rawText.trim();
+  const url = rawText.trim();
   if (!url.startsWith("http://") && !url.startsWith("https://")) {
     console.log("非网页链接，跳过打开");
     return;
@@ -101,6 +104,7 @@ const handleOpenUrl = async (rawText) => {
   }
 };
 
+// -------------- 鼠标交互 --------------
 function handleMouseDown(e) {
   if (e.button !== 0) return;
   if (
@@ -109,8 +113,8 @@ function handleMouseDown(e) {
     e.target.closest(".settings-modal")
   )
     return;
+
   isSelecting.value = true;
-  // ✅真正拖拽开始，才允许渲染选框
   showSelection.value = true;
   selectionBox.x = e.clientX;
   selectionBox.y = e.clientY;
@@ -118,11 +122,11 @@ function handleMouseDown(e) {
   selectionBox.height = 0;
 }
 
-async function handleMouseUp(e) {
+async function handleMouseUp() {
   if (!isSelecting.value) return;
   isSelecting.value = false;
-  // 拖拽结束，隐藏选框
   showSelection.value = false;
+
   try {
     const results = await scanSelectionArea();
     if (results.length > 0) {
@@ -144,21 +148,84 @@ const handleMouseMove = (e) => {
   selectionBox.height = e.clientY - selectionBox.y;
 };
 
+/** 键盘ESC退出 */
 function handleGlobalKey(e) {
   if (e.key === "Escape") {
     exitScanSession();
   }
 }
 
+/** 右键点击遮罩退出 */
+const handleRightClick = (e) => {
+  if (
+    e.target.closest(".result-panel") ||
+    e.target.closest(".top-toolbar") ||
+    e.target.closest(".settings-modal")
+  ) {
+    return;
+  }
+  exitScanSession();
+};
+
+// -------------- 扫码业务逻辑 --------------
+/** 初始化扫码会话：重新截图，重置状态 */
 const initScan = async () => {
   resultList.value = [];
   Object.assign(selectionBox, { x: 0, y: 0, width: 0, height: 0 });
-  // 新会话：先屏蔽选框DOM渲染，防止旧状态闪烁
   showSelection.value = false;
   screenImage.value = await invoke("capture_screen");
   overlayRef.value?.focus();
 };
 
+/** 根据选框坐标，裁剪截图识别二维码 */
+async function scanSelectionArea() {
+  const img = new Image();
+  img.src = screenImage.value;
+  await new Promise((resolve) => (img.onload = resolve));
+
+  const x = Math.min(selectionBox.x, selectionBox.x + selectionBox.width);
+  const y = Math.min(selectionBox.y, selectionBox.y + selectionBox.height);
+  const w = Math.abs(selectionBox.width);
+  const h = Math.abs(selectionBox.height);
+
+  if (w < 10 || h < 10) {
+    console.log("选区太小，跳过识别");
+    return [];
+  }
+
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(img, x, y, w, h, 0, 0, w, h);
+
+  const result = await scanImageFromCanvas(canvas);
+  return result;
+}
+
+/** 清空选框与结果列表 */
+const resetSelection = () => {
+  resultList.value = [];
+  Object.assign(selectionBox, { width: 0, height: 0 });
+};
+
+/** 删除单条结果 */
+const handleDeleteResult = (index) => resultList.value.splice(index, 1);
+
+/** 拖拽结果面板 */
+const handlePanelDragStart = (e) => {
+  isDraggingPanel.value = true;
+  dragOffset.x = e.clientX - panelPosition.x;
+  dragOffset.y = e.clientY - panelPosition.y;
+
+  const handleUp = () => {
+    isDraggingPanel.value = false;
+    document.removeEventListener("mouseup", handleUp);
+  };
+  document.addEventListener("mouseup", handleUp);
+};
+
+// -------------- computed --------------
 const selectionStyle = computed(() => ({
   left: `${Math.min(selectionBox.x, selectionBox.x + selectionBox.width)}px`,
   top: `${Math.min(selectionBox.y, selectionBox.y + selectionBox.height)}px`,
@@ -171,72 +238,26 @@ const panelStyle = computed(() => ({
   top: `${panelPosition.y}px`,
 }));
 
-async function scanSelectionArea() {
-  const img = new Image();
-  img.src = screenImage.value;
-  await new Promise((resolve) => (img.onload = resolve));
-  const x = Math.min(selectionBox.x, selectionBox.x + selectionBox.width);
-  const y = Math.min(selectionBox.y, selectionBox.y + selectionBox.height);
-  const w = Math.abs(selectionBox.width);
-  const h = Math.abs(selectionBox.height);
-  if (w < 10 || h < 10) {
-    console.log("选区太小，跳过识别");
-    return [];
-  }
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d");
-  ctx.drawImage(img, x, y, w, h, 0, 0, w, h);
-  const result = await scanImageFromCanvas(canvas);
-  return result;
-}
-
-const resetSelection = () => {
-  resultList.value = [];
-  Object.assign(selectionBox, { width: 0, height: 0 });
-};
-
-const handleRightClick = (e) => {
-  if (
-    e.target.closest(".result-panel") ||
-    e.target.closest(".top-toolbar") ||
-    e.target.closest(".settings-modal")
-  ) {
-    return;
-  }
-  exitScanSession();
-};
-
-const handleDeleteResult = (index) => resultList.value.splice(index, 1);
-
-const handlePanelDragStart = (e) => {
-  isDraggingPanel.value = true;
-  dragOffset.x = e.clientX - panelPosition.x;
-  dragOffset.y = e.clientY - panelPosition.y;
-  const handleUp = () => {
-    isDraggingPanel.value = false;
-    document.removeEventListener("mouseup", handleUp);
-  };
-  document.addEventListener("mouseup", handleUp);
-};
-
-// =========生命周期钩子全部写在这里，setup顶层，没有await在前面=========
+// -------------- 生命周期 --------------
 onMounted(async () => {
-  // 所有await全部放到onMounted内部！！！！
   store = await Store.load("settings.json");
   autoCloseOnCopy.value = (await store.get("autoCloseOnCopy")) || false;
 
-  await listen("scan:open", initScan);
-  await listen("settings:open", () => (showSettings.value = true));
+  unlistenScanOpen = await listen("scan:open", initScan);
+  unlistenSettingsOpen = await listen(
+    "settings:open",
+    () => (showSettings.value = true),
+  );
 
   overlayRef.value?.addEventListener("mousedown", handleMouseDown);
   document.addEventListener("mousemove", handleMouseMove);
   document.addEventListener("mouseup", handleMouseUp);
   window.addEventListener("keydown", handleGlobalKey);
+
   overlayRef.value?.focus();
 });
 
+// 设置弹窗内勾选变更，持久化保存
 watch(autoCloseOnCopy, async (newVal) => {
   if (!store) return;
   try {
@@ -249,6 +270,11 @@ watch(autoCloseOnCopy, async (newVal) => {
 });
 
 onUnmounted(() => {
+  // 解绑tauri事件监听
+  unlistenScanOpen?.();
+  unlistenSettingsOpen?.();
+
+  // 解绑DOM原生事件
   overlayRef.value?.removeEventListener("mousedown", handleMouseDown);
   document.removeEventListener("mousemove", handleMouseMove);
   document.removeEventListener("mouseup", handleMouseUp);
@@ -264,22 +290,23 @@ onUnmounted(() => {
   height: 100vh;
   outline: none;
   overflow: hidden;
-  cursor: crosshair; /* 十字选框光标，Snipaste同款 */
-  user-select: none; /* 禁止选中文本 */
+  cursor: crosshair;
+  user-select: none;
 }
 
 .dark-mask {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.62);
+  background: var(--mask-bg);
   z-index: 1;
 }
 
 .selection-box {
   position: absolute;
-  border: 2px solid #0078d4;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
-  background: rgba(0, 120, 212, 0.08);
+  border: 2px solid var(--accent);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.6),
+    inset 0 0 0 9999px rgba(0, 132, 255, 0.07);
   z-index: 2;
   pointer-events: none;
   border-radius: 2px;
@@ -293,33 +320,40 @@ onUnmounted(() => {
   padding: 24px;
   z-index: 100;
   width: 340px;
-  background: rgba(26, 26, 26, 0.9);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 10px;
-  color: #fff;
+
+  background: var(--flyout-bg);
+  backdrop-filter: blur(var(--flyout-blur));
+  -webkit-backdrop-filter: blur(var(--flyout-blur));
+  border: 1px solid var(--flyout-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-flyout);
+  color: var(--text-primary);
 }
+
 .settings-modal h3 {
   margin: 0 0 18px 0;
   font-weight: 600;
   font-size: 16px;
 }
+
 .setting-item {
   display: flex;
   align-items: center;
   gap: 10px;
   margin-bottom: 22px;
   font-size: 14px;
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--text-secondary);
   cursor: pointer;
 }
+
 .fluent-btn {
-  background-color: #0078d4;
+  background-color: var(--accent);
   color: #fff;
   border: none;
   padding: 6px 14px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
+  transition: background var(--transition-fast);
 }
 .fluent-btn:hover {
   background-color: #0086ec;

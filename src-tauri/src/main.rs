@@ -1,22 +1,19 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use std::io::Cursor;
+
 use base64::{Engine as _, engine::general_purpose};
 use image::ImageFormat;
-use std::io::Cursor;
-use tauri::Emitter;
-use tauri::Manager;
+use xcap::Monitor;
 
-// 托盘核心 API + 鼠标按钮枚举（正确路径在 tray 模块内）
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, TrayIconBuilder, TrayIconEvent};
+use tauri::{Emitter, Manager};
 
-// 全局快捷键：补充类型
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutEvent, ShortcutState};
-
-// 系统通知
 use tauri_plugin_notification::NotificationExt;
 
-use xcap::Monitor;
+// ==================== 命令 ====================
 
 /// 截取主屏幕，返回 base64 格式图片
 #[tauri::command]
@@ -54,101 +51,132 @@ fn hide_scan_window(app: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+// ==================== 设置窗口 ====================
+
+/// 打开设置窗口并切到指定页签（general / about）
 fn open_setting(app: &tauri::AppHandle, tab: &str) {
+    // 已存在：直接显示 + 切页签
     if let Some(w) = app.get_webview_window("setting") {
         let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
         let _ = app.emit_to("setting", "global:open_tab", tab.to_string());
-    } else {
-        let cfg = app
-            .config()
-            .app
-            .windows
-            .iter()
-            .find(|x| x.label == "setting")
-            .unwrap()
-            .clone();
-        let win = tauri::WebviewWindowBuilder::from_config(app, &cfg)
-            .unwrap()
-            .build()
-            .unwrap();
-        let _ = win.show();
-        let _ = win.set_focus();
-
-        // 新窗口前端还没 mount 完，等 300ms 再发事件
-        let app2 = app.clone();
-        let tab2 = tab.to_string();
-        std::thread::spawn(move || {
-            std::thread::sleep(std::time::Duration::from_millis(300));
-            let _ = app2.emit_to("setting", "global:open_tab", tab2);
-        });
+        return;
     }
+
+    // 不存在：按 tauri.conf.json 的配置新建
+    let Some(cfg) = app
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|x| x.label == "setting")
+        .cloned()
+    else {
+        eprintln!("tauri.conf.json 中缺少 label 为 setting 的窗口配置");
+        return;
+    };
+
+    let win = match tauri::WebviewWindowBuilder::from_config(app, &cfg).and_then(|b| b.build()) {
+        Ok(w) => w,
+        Err(e) => {
+            eprintln!("创建设置窗口失败: {e}");
+            return;
+        }
+    };
+    let _ = win.show();
+    let _ = win.set_focus();
+
+    // 新窗口前端还没 mount 完，稍等再发事件
+    let app2 = app.clone();
+    let tab2 = tab.to_string();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        let _ = app2.emit_to("setting", "global:open_tab", tab2);
+    });
 }
+
+// ==================== 托盘 / 快捷键 / 通知 ====================
+
+fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
+    let settings_item = MenuItem::with_id(app, "settings", "设置", true, None::<&str>)?;
+    let about_item = MenuItem::with_id(app, "about", "关于", true, None::<&str>)?;
+    let quit_item = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&settings_item, &about_item, &quit_item])?;
+
+    TrayIconBuilder::new()
+        .icon(app.default_window_icon().unwrap().clone())
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_tray_icon_event(|tray, event| {
+            // 左键托盘：启动扫码
+            if let TrayIconEvent::Click { button, .. } = event {
+                if button == MouseButton::Left {
+                    let _ = show_scan_window(tray.app_handle().clone());
+                }
+            }
+        })
+        .build(app)?;
+
+    app.on_menu_event(|app, event| {
+        // 调试用，确认菜单 id 后可删
+        println!("menu id = {:?}", event.id().as_ref());
+
+        match event.id().as_ref() {
+            "settings" => open_setting(app, "general"),
+            "about" => open_setting(app, "about"),
+            "quit" => app.exit(0),
+            _ => {}
+        }
+    });
+
+    Ok(())
+}
+
+fn setup_shortcut(app: &tauri::App) {
+    // on_shortcut 内部已包含注册，不要再单独 register，否则重复注册会 panic
+    app.global_shortcut()
+        .on_shortcut("Alt+S", |app, _shortcut, event: ShortcutEvent| {
+            if event.state == ShortcutState::Pressed {
+                let _ = show_scan_window(app.clone());
+            }
+        })
+        .expect("注册全局快捷键 Alt+S 失败");
+}
+
+fn notify_started(app: &tauri::App) {
+    let _ = app
+        .notification()
+        .builder()
+        .title("Pure Scan 已启动")
+        .body("按 Alt+S 开始扫码，右键托盘图标查看菜单。")
+        .show();
+}
+
+// ==================== 入口 ====================
 
 fn main() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_store::Builder::new().build())
+        // ---------- 插件 ----------
+        .plugin(tauri_plugin_single_instance::init(|_app, _args, _cwd| {
+            println!("已有实例在运行");
+        }))
+        .plugin(tauri_plugin_store::Builder::default().build())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_notification::init())
-        .plugin(tauri_plugin_store::Builder::default().build())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_opener::init())
+        // ---------- 命令 ----------
         .invoke_handler(tauri::generate_handler![
             capture_screen,
             show_scan_window,
             hide_scan_window
         ])
+        // ---------- 启动 ----------
         .setup(|app| {
-            // 1. 构建托盘右键菜单
-            let settings_item = MenuItem::with_id(app, "settings", "设置", true, None::<&str>)?;
-            let about_item = MenuItem::with_id(app, "about", "关于", true, None::<&str>)?;
-            let quit_item = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&settings_item, &about_item, &quit_item])?;
-
-            // 2. 创建系统托盘（核心内置 API）
-            TrayIconBuilder::new()
-                .icon(app.default_window_icon().unwrap().clone())
-                .menu(&menu)
-                .show_menu_on_left_click(false)
-                .on_tray_icon_event(|tray, event| {
-                    // 左键托盘：启动扫码
-                    if let TrayIconEvent::Click { button, .. } = event {
-                        if button == MouseButton::Left {
-                            let app = tray.app_handle();
-                            let _ = show_scan_window(app.clone());
-                        }
-                    }
-                })
-                .build(app)?;
-
-            // 3. 监听托盘菜单点击事件
-            app.on_menu_event(|app, event| {
-                println!("menu id = {:?}", event.id().as_ref()); // 加这行
-                match event.id().as_ref() {
-                    "settings" => open_setting(app, "general"),
-                    "about" => open_setting(app, "about"),
-                    "quit" => app.exit(0),
-                    _ => {}
-                }
-            });
-            // 4. 原有快捷键、启动通知代码保持不动
-            // 4. 快捷键（on_shortcut 已包含注册，删掉单独的 register，避免 HotKey 重复注册 panic）
-            app.global_shortcut()
-                .on_shortcut("Alt+S", |app, _shortcut, event: ShortcutEvent| {
-                    if event.state == ShortcutState::Pressed {
-                        let _ = show_scan_window(app.clone());
-                    }
-                })
-                .unwrap();
-
-            app.notification()
-                .builder()
-                .title("Pure Scan 已启动")
-                .body("按 Alt+S 开始扫码，右键托盘图标查看菜单。")
-                .show()
-                .unwrap();
-
+            setup_tray(app)?;
+            setup_shortcut(app);
+            notify_started(app);
             Ok(())
         })
         .run(tauri::generate_context!())

@@ -17,7 +17,6 @@
         关于
       </div>
     </aside>
-
     <!-- 右侧内容区 -->
     <main class="content">
       <!-- 通用设置 -->
@@ -29,13 +28,11 @@
           </label>
         </div>
       </div>
-
       <!-- 关于页 -->
       <div v-else class="tab-pane about-pane">
         <div class="about-card">
           <h1 class="app-name">Pure Scan</h1>
-          <p class="app-desc">纯净轻量的桌面扫码工具</p>
-
+          <p class="app-desc">纯粹桌面扫码工具</p>
           <div class="info-list">
             <div class="info-row">
               <span class="label">版本</span>
@@ -60,14 +57,11 @@
 import { ref, onMounted, onUnmounted, watch } from "vue";
 import { listen } from "@tauri-apps/api/event";
 import { Store } from "@tauri-apps/plugin-store";
-
 const activeTab = ref("general");
 const autoCloseOnCopy = ref(false);
 let store = null;
 let unlistenFn = null;
-
 onMounted(async () => {
-  // 先注册监听，保证 Rust 事件能接住
   unlistenFn = await listen(
     "global:open_tab",
     (e) => {
@@ -75,8 +69,6 @@ onMounted(async () => {
     },
     { target: { kind: "Any" } },
   );
-
-  // 加载配置（用 try/catch 防止权限报错再次阻断 UI）
   try {
     store = await Store.load("settings.json");
     autoCloseOnCopy.value = (await store.get("autoCloseOnCopy")) || false;
@@ -98,54 +90,55 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-/* 整体布局：撑满窗口，深色背景 */
 .setting-layout {
   display: flex;
   width: 100%;
-  height: 100vh; /* 改成 vh，不依赖父级 */
-  background-color: #202020;
-  color: var(--color-text-primary);
+  height: 100vh;
+  background-color: #141416;
+  color: var(--text-primary);
   overflow: hidden;
 }
 
-/* 左侧侧边栏：固定宽度，深黑背景 */
 .sidebar {
   width: 140px;
-  background-color: #181818;
+  background: var(--flyout-bg);
+  backdrop-filter: blur(var(--flyout-blur));
+  -webkit-backdrop-filter: blur(var(--flyout-blur));
+  border-right: 1px solid var(--flyout-border);
   display: flex;
   flex-direction: column;
   padding-top: 20px;
   flex-shrink: 0;
 }
 
-/* 导航项 */
 .nav-item {
   padding: 12px 20px;
   cursor: pointer;
   font-size: 14px;
-  color: #cccccc;
-  transition: all 0.2s;
+  color: var(--text-secondary);
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .nav-item:hover {
-  background-color: #2a2a2a;
-  color: #ffffff;
+  background: var(--flyout-bg-hover);
+  color: var(--text-primary);
 }
 
 .nav-item.active {
-  background-color: #0e639c;
+  background: rgba(0, 132, 255, 0.22);
   color: #ffffff;
+  border-right: 2px solid var(--accent);
 }
 
-/* 右侧内容区：flex 占满剩余空间 */
 .content {
   flex: 1;
   padding: 30px 40px;
   overflow-y: auto;
-  background-color: #1e1e1e;
+  background-color: transparent;
 }
 
-/* 设置行 */
 .setting-row {
   margin-top: 10px;
 }
@@ -156,9 +149,9 @@ onUnmounted(() => {
   gap: 8px;
   font-size: 14px;
   cursor: pointer;
+  color: var(--text-secondary);
 }
 
-/* 关于页居中排版 */
 .about-pane {
   display: flex;
   justify-content: center;
@@ -170,16 +163,24 @@ onUnmounted(() => {
   width: 100%;
   max-width: 400px;
   text-align: center;
+  background: var(--flyout-bg);
+  backdrop-filter: blur(var(--flyout-blur));
+  -webkit-backdrop-filter: blur(var(--flyout-blur));
+  border: 1px solid var(--flyout-border);
+  border-radius: var(--radius-lg);
+  padding: 32px 24px;
+  box-shadow: var(--shadow-flyout);
 }
 
 .app-name {
   font-size: 24px;
   margin-bottom: 8px;
   font-weight: bold;
+  color: var(--text-primary);
 }
 
 .app-desc {
-  color: #888888;
+  color: var(--text-hint);
   font-size: 13px;
   margin-bottom: 30px;
 }
@@ -192,15 +193,19 @@ onUnmounted(() => {
   display: flex;
   justify-content: space-between;
   padding: 12px 0;
-  border-bottom: 1px solid #333333;
+  border-bottom: 1px solid var(--flyout-border);
   font-size: 14px;
 }
 
+.info-row:last-child {
+  border-bottom: none;
+}
+
 .info-row .label {
-  color: #888888;
+  color: var(--text-secondary);
 }
 
 .info-row .value {
-  color: #ffffff;
+  color: var(--text-primary);
 }
 </style>

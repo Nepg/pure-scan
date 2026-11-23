@@ -1,4 +1,5 @@
 {
+  "$schema": "https://schema.tauri.app/config/2",
   "productName": "pure-scan",
   "version": "0.1.0",
   "identifier": "com.digital.pure-scan",
@@ -12,7 +13,7 @@
     "windows": [
       {
         "label": "scan",
-        "title": "pure‑scan",
+        "title": "Pure Scan",
         "fullscreen": true,
         "transparent": true,
         "backgroundColor": "#00000000",
@@ -24,10 +25,9 @@
       },
       {
         "label": "setting",
-        "title": "Pure‑Scan 设置",
+        "title": "Pure Scan Settings",
         "width": 620,
         "height": 460,
-        "fullscreen": false,
         "transparent": false,
         "decorations": true,
         "alwaysOnTop": false,
@@ -40,7 +40,6 @@
       "csp": null
     }
   },
-  "plugins": {},
   "bundle": {
     "active": true,
     "targets": "all",
