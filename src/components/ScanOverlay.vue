@@ -1,28 +1,16 @@
 <template>
   <div
     class="scan-overlay"
-    @mousemove="handleMouseMove"
-    @contextmenu.prevent="handleRightClick"
-    @keydown.esc="handleExit"
-    tabindex="0"
     ref="overlayRef"
+    @contextmenu.prevent="handleRightClick"
+    tabindex="0"
   >
-    <!-- 截图底图 -->
-    <div
-      class="screenshot-bg"
-      :style="{ backgroundImage: `url(${screenImage})` }"
-    ></div>
-    <!-- 暗色遮罩 -->
     <div class="dark-mask"></div>
-
-    <!-- 手动框选框 -->
     <div
-      v-if="isSelecting || selectionBox.width"
+      v-if="isSelecting || selectionBox.width || selectionBox.height"
       class="selection-box"
       :style="selectionStyle"
     ></div>
-
-    <!-- 顶部工具栏 -->
     <TopToolbar
       @full-scan="handleFullScan"
       @manual-select="resetSelection"
@@ -122,6 +110,7 @@ onMounted(async () => {
 
   // ✅ 全部放到onMounted，此时DOM已经存在
   overlayRef.value?.addEventListener("mousedown", handleMouseDown);
+  document.addEventListener("mousemove", handleMouseMove);
   document.addEventListener("mouseup", handleMouseUp);
   window.addEventListener("keydown", handleGlobalKey);
 
@@ -132,14 +121,17 @@ onMounted(async () => {
 // ✅ 组件销毁，移除监听，防止内存泄漏
 onUnmounted(() => {
   overlayRef.value?.removeEventListener("mousedown", handleMouseDown);
+  document.removeEventListener("mousemove", handleMouseMove);
   document.removeEventListener("mouseup", handleMouseUp);
   window.removeEventListener("keydown", handleGlobalKey);
 });
 
 // 初始化扫码：重新截图 + 重置状态
+// initScan依然调用capture_screen拿图片，只是不做背景渲染
 const initScan = async () => {
   resultList.value = [];
   Object.assign(selectionBox, { x: 0, y: 0, width: 0, height: 0 });
+  // 拿到截图base64，js内部用于二维码识别，不渲染页面背景
   screenImage.value = await invoke("capture_screen");
   overlayRef.value?.focus();
 };
@@ -170,35 +162,50 @@ const handleMouseMove = (e) => {
 };
 
 // 识别框选区域
-const scanSelectionArea = async () => {
+async function scanSelectionArea() {
   const img = new Image();
   img.src = screenImage.value;
   await new Promise((resolve) => (img.onload = resolve));
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d");
+
   const x = Math.min(selectionBox.x, selectionBox.x + selectionBox.width);
   const y = Math.min(selectionBox.y, selectionBox.y + selectionBox.height);
   const w = Math.abs(selectionBox.width);
   const h = Math.abs(selectionBox.height);
+
+  // ✅ 核心保护：宽高太小直接return，不进canvas逻辑，避免0宽报错
+  if (w < 10 || h < 10) {
+    console.log("选区太小，跳过识别");
+    return [];
+  }
+
+  const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
+  const ctx = canvas.getContext("2d");
   ctx.drawImage(img, x, y, w, h, 0, 0, w, h);
-  return scanImageFromCanvas(canvas);
-};
+  const result = await scanImageFromCanvas(canvas);
+  return result;
+}
 
 // 全屏识别
 const handleFullScan = async () => {
+  if (!screenImage.value) return;
   const img = new Image();
   img.src = screenImage.value;
   await new Promise((resolve) => (img.onload = resolve));
   const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d");
   canvas.width = img.width;
   canvas.height = img.height;
+  const ctx = canvas.getContext("2d");
   ctx.drawImage(img, 0, 0);
-  resultList.value = scanImageFromCanvas(canvas);
-  panelPosition.x = window.innerWidth / 2 - 200;
-  panelPosition.y = window.innerHeight / 2 - 150;
+  const res = await scanImageFromCanvas(canvas);
+  if (res.length > 0) {
+    resultList.value = res;
+    panelPosition.x = 200;
+    panelPosition.y = 200;
+  } else {
+    console.log("全屏识别：没有找到二维码");
+  }
 };
 
 const resetSelection = () => {
@@ -263,14 +270,6 @@ watch(autoCloseOnCopy, async (val) => {
   height: 100vh;
   outline: none;
   overflow: hidden;
-}
-
-.screenshot-bg {
-  position: absolute;
-  inset: 0;
-  background-size: cover;
-  background-position: center;
-  z-index: 0;
 }
 
 .dark-mask {

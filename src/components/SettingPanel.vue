@@ -63,7 +63,8 @@
 import { ref, onMounted } from "vue";
 import { Store } from "@tauri-apps/plugin-store";
 import { listen } from "@tauri-apps/api/event";
-import { WebviewWindow } from "@tauri-apps/api/window";
+// ✅ Tauri2 正确导入
+import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 
 const activeTab = ref("general");
 const autoCloseOnCopy = ref(false);
@@ -73,8 +74,9 @@ onMounted(async () => {
   store = await Store.load("settings.json");
   autoCloseOnCopy.value = (await store.get("autoCloseOnCopy")) || false;
 
+  // SettingPanel.vue script
   await listen("about:open", () => {
-    activeTab.value = "about";
+    activeTab.value = "about"; // ✅ 收到事件直接切到about，不再停在通用设置
   });
 });
 

@@ -12,9 +12,10 @@
     "windows": [
       {
         "label": "scan",
-        "title": "pure-scan",
+        "title": "pure‑scan",
         "fullscreen": true,
         "transparent": true,
+        "backgroundColor": "#00000000",
         "decorations": false,
         "alwaysOnTop": true,
         "skipTaskbar": true,
