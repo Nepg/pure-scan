@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "scan",
-        "title": "Pure Scan",
+        "title": "pure‑scan",
         "fullscreen": true,
         "transparent": true,
         "backgroundColor": "#00000000",

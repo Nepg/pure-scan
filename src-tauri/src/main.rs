@@ -59,9 +59,9 @@ fn hide_scan_window(app: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-// ==================== 首选项窗口 ====================
+// ==================== 设置窗口 ====================
 
-/// 打开首选项窗口并切到指定页签（general / about）
+/// 打开设置窗口并切到指定页签（general / about）
 fn open_setting(app: &tauri::AppHandle, tab: &str) {
     // 已存在：直接显示 + 切页签
     if let Some(w) = app.get_webview_window("setting") {
@@ -105,10 +105,10 @@ fn open_setting(app: &tauri::AppHandle, tab: &str) {
 // ==================== 托盘 / 快捷键 / 通知 ====================
 
 fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
-    let settings_item = MenuItem::with_id(app, "settings", "首选项", true, None::<&str>)?;
-    let about_item = MenuItem::with_id(app, "about", "关于", true, None::<&str>)?;
+    let settings_item = MenuItem::with_id(app, "settings", "设置", true, None::<&str>)?;
     let quit_item = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&settings_item, &about_item, &quit_item])?;
+    // 删掉 about_item，菜单只两个选项
+    let menu = Menu::with_items(app, &[&settings_item, &quit_item])?;
 
     TrayIconBuilder::new()
         .icon(app.default_window_icon().unwrap().clone())
@@ -125,17 +125,13 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
         .build(app)?;
 
     app.on_menu_event(|app, event| {
-        // 调试用，确认菜单 id 后可删
         println!("menu id = {:?}", event.id().as_ref());
-
         match event.id().as_ref() {
-            "settings" => open_setting(app, "general"),
-            "about" => open_setting(app, "about"),
+            "settings" => open_setting(app, "general"), // 固定打开通用页
             "quit" => app.exit(0),
             _ => {}
         }
     });
-
     Ok(())
 }
 

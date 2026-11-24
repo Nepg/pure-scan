@@ -72,6 +72,7 @@ let unlistenScanOpen = null;
 let unlistenStore = null;
 
 async function exitScanSession() {
+  screenReady.value = false; // 关键：退出即置空，下次 show 首帧不可见
   await invoke("hide_scan_window");
 }
 const handleExit = async () => {
@@ -154,7 +155,6 @@ const handleRightClick = (e) => {
 };
 
 const initScan = async () => {
-  screenReady.value = false;
   resultList.value = [];
   Object.assign(selectionBox, { x: 0, y: 0, width: 0, height: 0 });
   showSelection.value = false;
@@ -163,8 +163,8 @@ const initScan = async () => {
   panelPosition.x = 0;
   panelPosition.y = 0;
 
-  // 等一帧，确保 overlay 已隐藏，截图不会截到遮罩
-  await new Promise((r) => requestAnimationFrame(() => r()));
+  // 此时遮罩已是 opacity:0，等一帧确保 WebView 完成本次 show 的合成
+  await new Promise((r) => requestAnimationFrame(r));
 
   try {
     screenImage.value = await invoke("capture_screen");
