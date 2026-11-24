@@ -11,41 +11,68 @@ body {
   height: 100%;
 }
 
-/* Pure‑Scan 专属设计令牌 */
 :root {
-  /* 遮罩：全屏截图暗化烟雾层 */
+  /* —— 遮罩 / 悬浮面板（扫码页继续用，不动） —— */
   --mask-bg: rgba(0, 0, 0, 0.58);
-  /* 悬浮面板：亚克力，Windows11风格，不要死黑 */
   --flyout-bg: rgba(30, 30, 32, 0.72);
   --flyout-bg-hover: rgba(44, 44, 48, 0.78);
   --flyout-blur: 22px;
   --flyout-border: rgba(255, 255, 255, 0.1);
+
   --text-primary: #ffffff;
   --text-secondary: rgba(255, 255, 255, 0.68);
   --text-hint: rgba(255, 255, 255, 0.48);
   --accent: #0084ff;
   --danger: #ff4545;
   --success: #36d399;
+
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
-  /* 分层阴影：大面板软阴影，悬浮更强 */
+
   --shadow-flyout:
     0 10px 40px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.35);
   --shadow-soft: 0 4px 14px rgba(0, 0, 0, 0.4);
-  --transition-fast: 120ms ease‑out;
-  --transition-normal: 200ms ease‑out;
+
+  --transition-fast: 120ms ease-out;
+  --transition-normal: 200ms ease-out;
+
+  /* —— WinUI3 深色主题令牌 —— */
+  --win-bg: #202020; /* SolidBackgroundColor */
+  --win-bg-nav: #1c1c1c; /* 侧栏稍深 */
+  --win-card: rgba(255, 255, 255, 0.051); /* CardBackgroundFill */
+  --win-card-hover: rgba(255, 255, 255, 0.07);
+  --win-stroke: rgba(255, 255, 255, 0.083); /* CardStroke */
+  --win-subtle-hover: rgba(255, 255, 255, 0.06);
+  --win-subtle-pressed: rgba(255, 255, 255, 0.04);
+  --win-accent: #60cdff; /* 深色主题浅色 accent */
+  --win-text-1: #ffffff;
+  --win-text-2: rgba(255, 255, 255, 0.702);
+  --win-text-3: rgba(255, 255, 255, 0.451);
+  --win-text-disabled: rgba(255, 255, 255, 0.363);
 }
 
-* {
+*,
+*::before,
+*::after {
   margin: 0;
   padding: 0;
-  box-sizing: border‑box;
+  box-sizing: border-box;
 }
 
 body {
-  font-family: "Segoe UI Variable", "Segoe UI", system‑ui, sans‑serif;
-  color: var(--text‑primary);
+  font-family:
+    "Segoe UI Variable Text",
+    "Segoe UI Variable",
+    "Segoe UI",
+    "Microsoft YaHei UI",
+    "Microsoft YaHei",
+    system-ui,
+    -apple-system,
+    sans-serif;
+  color: var(--text-primary);
   overflow: hidden;
   user-select: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }

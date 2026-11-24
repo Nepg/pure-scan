@@ -1,64 +1,121 @@
 <template>
   <div class="setting-layout" v-if="ready">
-    <!-- 左侧导航 -->
-    <aside class="sidebar">
-      <div
-        class="nav-item"
-        :class="{ active: activeTab === 'general' }"
-        @click="activeTab = 'general'"
-      >
-        通用设置
-      </div>
-      <div
-        class="nav-item"
-        :class="{ active: activeTab === 'about' }"
-        @click="activeTab = 'about'"
-      >
-        关于
-      </div>
+    <!-- 左侧 NavigationView -->
+    <aside class="nav-pane">
+      <div class="nav-header">设置</div>
+      <nav class="nav-list">
+        <button
+          class="nav-item"
+          :class="{ active: activeTab === 'general' }"
+          @click="activeTab = 'general'"
+        >
+          <span class="nav-pill" />
+          <svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.3"
+              stroke-linejoin="round"
+              d="M6.6 1.8h2.8l.35 1.5c.5.18.95.45 1.35.78l1.45-.55 1.4 2.4-1.15 1.05c.1.5.15 1 .15 1.52s-.05 1.02-.15 1.52l1.15 1.05-1.4 2.4-1.45-.55c-.4.33-.85.6-1.35.78l-.35 1.5H6.6l-.35-1.5a5.2 5.2 0 0 1-1.35-.78l-1.45.55-1.4-2.4 1.15-1.05A6 6 0 0 1 3.05 8c0-.52.05-1.02.15-1.52L2.05 5.43l1.4-2.4 1.45.55c.4-.33.85-.6 1.35-.78l.35-1.5Z"
+            />
+            <circle
+              cx="8"
+              cy="8"
+              r="1.9"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.3"
+            />
+          </svg>
+          <span class="nav-label">通用</span>
+        </button>
+
+        <button
+          class="nav-item"
+          :class="{ active: activeTab === 'about' }"
+          @click="activeTab = 'about'"
+        >
+          <span class="nav-pill" />
+          <svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <circle
+              cx="8"
+              cy="8"
+              r="6"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.3"
+            />
+            <circle cx="8" cy="5" r="0.85" fill="currentColor" />
+            <path
+              d="M8 7.4v4"
+              stroke="currentColor"
+              stroke-width="1.3"
+              stroke-linecap="round"
+            />
+          </svg>
+          <span class="nav-label">关于</span>
+        </button>
+      </nav>
     </aside>
+
     <!-- 右侧内容区 -->
-    <main class="content">
-      <!-- 通用设置 -->
-      <div v-if="activeTab === 'general'" class="tab-pane">
-        <div class="setting-row">
-          <label class="checkbox-label">
-            <input type="checkbox" v-model="autoCloseOnCopy" />
-            复制后自动关闭扫码窗口（仅单结果时生效）
-          </label>
-        </div>
-      </div>
-      <!-- 关于页 -->
-      <div v-else class="tab-pane about-pane">
-        <div class="about-card">
-          <h1 class="app-name">Pure Scan</h1>
-          <p class="app-desc">纯粹桌面扫码工具</p>
-          <div class="info-list">
-            <div class="info-row">
-              <span class="label">版本</span>
-              <span class="value">0.1.0</span>
-            </div>
-            <div class="info-row">
-              <span class="label">技术栈</span>
-              <span class="value">Tauri 2 + Vue 3</span>
-            </div>
-            <div class="info-row">
-              <span class="label">快捷键</span>
-              <span class="value">Alt + S</span>
+    <main class="content-pane">
+      <div class="content-inner">
+        <!-- 通用 -->
+        <template v-if="activeTab === 'general'">
+          <h1 class="page-title">通用</h1>
+          <p class="page-desc">调整应用的基础行为。</p>
+
+          <div class="card-group">
+            <div class="card">
+              <div class="card-text">
+                <div class="card-title">复制后自动关闭扫码窗口</div>
+                <div class="card-desc">仅在扫描到单个结果时生效</div>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" v-model="autoCloseOnCopy" />
+                <span class="toggle-track"><span class="toggle-thumb" /></span>
+              </label>
             </div>
           </div>
-        </div>
+        </template>
+
+        <!-- 关于 -->
+        <template v-else>
+          <div class="about-header">
+            <div class="app-logo">PS</div>
+            <h1 class="app-name">Pure Scan</h1>
+            <p class="app-version">版本 0.1.0</p>
+            <p class="app-desc">纯粹桌面扫码工具</p>
+          </div>
+
+          <div class="card-group">
+            <div class="card card-static">
+              <div class="card-text">
+                <div class="card-title">技术栈</div>
+              </div>
+              <div class="card-value">Tauri 2 · Vue 3 · xcap</div>
+            </div>
+            <div class="card card-static">
+              <div class="card-text">
+                <div class="card-title">全局快捷键</div>
+              </div>
+              <kbd class="kbd">Alt</kbd><span class="kbd-sep">+</span
+              ><kbd class="kbd">S</kbd>
+            </div>
+          </div>
+        </template>
       </div>
     </main>
   </div>
-  <!-- 没ready的时候整个页面不渲染，空白，避免闪现默认tab -->
 </template>
+
 <script setup>
 import { ref, onMounted, onUnmounted, watch, nextTick } from "vue";
 import { listen } from "@tauri-apps/api/event";
 import { Store } from "@tauri-apps/plugin-store";
 import { invoke } from "@tauri-apps/api/core";
-// 不再写死activeTab="general"！！
+
 const activeTab = ref(null);
 const ready = ref(false);
 const autoCloseOnCopy = ref(false);
@@ -71,7 +128,7 @@ onMounted(async () => {
     "global:open_tab",
     (e) => {
       activeTab.value = e.payload === "about" ? "about" : "general";
-      ready.value = true; // 收到事件之后，才允许渲染页面
+      ready.value = true;
     },
     { target: { kind: "Any" } },
   );
@@ -90,134 +147,357 @@ watch(autoCloseOnCopy, async (newVal) => {
     await store.save();
   }
 });
+
 watch(ready, async (isReady) => {
   if (isReady) {
     await nextTick();
     await invoke("show_window", { label: "setting" });
   }
 });
+
 onUnmounted(() => {
   if (unlistenFn) unlistenFn();
 });
 </script>
 
 <style scoped>
+/* ============ 整体布局 ============ */
 .setting-layout {
   display: flex;
   width: 100%;
   height: 100vh;
-  background-color: #141416;
-  color: var(--text-primary);
+  background-color: var(--win-bg);
+  color: var(--win-text-1);
   overflow: hidden;
 }
 
-.sidebar {
-  width: 140px;
-  background: var(--flyout-bg);
-  backdrop-filter: blur(var(--flyout-blur));
-  -webkit-backdrop-filter: blur(var(--flyout-blur));
-  border-right: 1px solid var(--flyout-border);
+/* ============ 左侧导航 ============ */
+.nav-pane {
+  width: 220px;
+  flex-shrink: 0;
+  background-color: var(--win-bg-nav);
+  border-right: 1px solid var(--win-stroke);
   display: flex;
   flex-direction: column;
-  padding-top: 20px;
-  flex-shrink: 0;
+  padding: 20px 0 0;
+}
+
+.nav-header {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--win-text-3);
+  padding: 0 20px 12px;
+  text-transform: uppercase;
+}
+
+.nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 8px;
 }
 
 .nav-item {
-  padding: 12px 20px;
-  cursor: pointer;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 36px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--win-text-1);
+  font-family: inherit;
   font-size: 14px;
-  color: var(--text-secondary);
-  transition:
-    background var(--transition-fast),
-    color var(--transition-fast);
+  text-align: left;
+  cursor: default;
+  transition: background-color 80ms ease;
+  outline: none;
 }
 
 .nav-item:hover {
-  background: var(--flyout-bg-hover);
-  color: var(--text-primary);
+  background-color: var(--win-subtle-hover);
+}
+
+.nav-item:active {
+  background-color: var(--win-subtle-pressed);
 }
 
 .nav-item.active {
-  background: rgba(0, 132, 255, 0.22);
-  color: #ffffff;
-  border-right: 2px solid var(--accent);
+  background-color: rgba(255, 255, 255, 0.08);
 }
 
-.content {
+.nav-item.active:hover {
+  background-color: rgba(255, 255, 255, 0.11);
+}
+
+/* 左侧 pill 指示条：贴住侧栏最左沿 */
+.nav-pill {
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  width: 3px;
+  height: 16px;
+  border-radius: 2px;
+  background-color: var(--win-accent);
+  transform: translateY(-50%) scaleY(0);
+  transition: transform 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.nav-item.active .nav-pill {
+  transform: translateY(-50%) scaleY(1);
+}
+
+.nav-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--win-text-2);
+}
+
+.nav-item.active .nav-icon {
+  color: var(--win-text-1);
+}
+
+.nav-label {
   flex: 1;
-  padding: 30px 40px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ============ 内容区 ============ */
+.content-pane {
+  flex: 1;
   overflow-y: auto;
-  background-color: transparent;
+  overflow-x: hidden;
 }
 
-.setting-row {
-  margin-top: 10px;
+.content-inner {
+  max-width: 720px;
+  padding: 32px 40px 48px;
 }
 
-.checkbox-label {
+.page-title {
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 600;
+  color: var(--win-text-1);
+}
+
+.page-desc {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--win-text-2);
+}
+
+/* ============ 卡片 ============ */
+.card-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 20px;
+}
+
+.card {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  cursor: pointer;
-  color: var(--text-secondary);
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 68px;
+  padding: 16px 20px;
+  background-color: var(--win-card);
+  border: 1px solid var(--win-stroke);
+  border-radius: 4px;
+  transition: background-color 100ms ease;
 }
 
-.about-pane {
+.card-static {
+  cursor: default;
+}
+
+.card-text {
   display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  padding-top: 40px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
-.about-card {
-  width: 100%;
-  max-width: 400px;
+.card-title {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--win-text-1);
+}
+
+.card-desc {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--win-text-2);
+}
+
+.card-value {
+  font-size: 13px;
+  color: var(--win-text-2);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+/* ============ ToggleSwitch（WinUI3 风格） ============ */
+.toggle {
+  position: relative;
+  display: inline-flex;
+  width: 40px;
+  height: 20px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.toggle input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.toggle-track {
+  position: relative;
+  width: 40px;
+  height: 20px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.093);
+  background-color: rgba(0, 0, 0, 0.4);
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+  pointer-events: none;
+}
+
+.toggle-thumb {
+  position: absolute;
+  top: 50%;
+  left: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.68);
+  transform: translate(0, -50%);
+  transition:
+    transform 150ms cubic-bezier(0.2, 0, 0, 1),
+    background-color 150ms ease;
+}
+
+.toggle:hover .toggle-thumb {
+  transform: translate(0, -50%) scale(1.15);
+  background-color: rgba(255, 255, 255, 0.85);
+}
+
+.toggle input:checked + .toggle-track {
+  background-color: var(--win-accent);
+  border-color: transparent;
+}
+
+.toggle input:checked + .toggle-track .toggle-thumb {
+  background-color: #000;
+  transform: translate(20px, -50%);
+}
+
+.toggle:hover input:checked + .toggle-track .toggle-thumb {
+  transform: translate(20px, -50%) scale(1.15);
+}
+
+.toggle input:focus-visible + .toggle-track {
+  outline: 2px solid var(--win-text-1);
+  outline-offset: 2px;
+}
+
+/* ============ 关于页 ============ */
+.about-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
-  background: var(--flyout-bg);
-  backdrop-filter: blur(var(--flyout-blur));
-  -webkit-backdrop-filter: blur(var(--flyout-blur));
-  border: 1px solid var(--flyout-border);
-  border-radius: var(--radius-lg);
-  padding: 32px 24px;
-  box-shadow: var(--shadow-flyout);
+  padding: 16px 0 8px;
+}
+
+.app-logo {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #0a0a0a;
+  background: linear-gradient(135deg, #7ee0ff 0%, #60cdff 55%, #4bb5e6 100%);
+  box-shadow:
+    0 6px 18px rgba(96, 205, 255, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  margin-bottom: 16px;
 }
 
 .app-name {
-  font-size: 24px;
-  margin-bottom: 8px;
-  font-weight: bold;
-  color: var(--text-primary);
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 600;
+  color: var(--win-text-1);
+}
+
+.app-version {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--win-text-3);
 }
 
 .app-desc {
-  color: var(--text-hint);
+  margin-top: 8px;
   font-size: 13px;
-  margin-bottom: 30px;
+  color: var(--win-text-2);
 }
 
-.info-list {
-  width: 100%;
+/* ============ 快捷键 kbd ============ */
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 7px;
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--win-text-1);
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--win-stroke);
+  border-bottom-width: 2px;
+  border-radius: 4px;
 }
 
-.info-row {
-  display: flex;
-  justify-content: space-between;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--flyout-border);
-  font-size: 14px;
+.kbd-sep {
+  font-size: 11px;
+  color: var(--win-text-3);
 }
 
-.info-row:last-child {
-  border-bottom: none;
+/* ============ 滚动条 ============ */
+.content-pane::-webkit-scrollbar {
+  width: 14px;
 }
-
-.info-row .label {
-  color: var(--text-secondary);
+.content-pane::-webkit-scrollbar-track {
+  background: transparent;
 }
-
-.info-row .value {
-  color: var(--text-primary);
+.content-pane::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.1);
+  border: 4px solid transparent;
+  background-clip: content-box;
+  border-radius: 7px;
+}
+.content-pane::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.22);
+  background-clip: content-box;
 }
 </style>
