@@ -54,10 +54,10 @@
   <!-- 没ready的时候整个页面不渲染，空白，避免闪现默认tab -->
 </template>
 <script setup>
-import { ref, onMounted, onUnmounted, watch } from "vue";
+import { ref, onMounted, onUnmounted, watch, nextTick } from "vue";
 import { listen } from "@tauri-apps/api/event";
 import { Store } from "@tauri-apps/plugin-store";
-
+import { invoke } from "@tauri-apps/api/core";
 // 不再写死activeTab="general"！！
 const activeTab = ref(null);
 const ready = ref(false);
@@ -90,7 +90,12 @@ watch(autoCloseOnCopy, async (newVal) => {
     await store.save();
   }
 });
-
+watch(ready, async (isReady) => {
+  if (isReady) {
+    await nextTick();
+    await invoke("show_window", { label: "setting" });
+  }
+});
 onUnmounted(() => {
   if (unlistenFn) unlistenFn();
 });

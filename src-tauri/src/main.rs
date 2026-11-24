@@ -30,7 +30,15 @@ fn capture_screen() -> Result<String, String> {
     let base64 = general_purpose::STANDARD.encode(&buffer);
     Ok(format!("data:image/png;base64,{}", base64))
 }
-
+/// 根据 label 显示窗口
+#[tauri::command]
+fn show_window(app: tauri::AppHandle, label: String) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window(&label) {
+        window.show().map_err(|e| e.to_string())?;
+        window.set_focus().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
 /// 显示扫码窗口并触发重新截图
 #[tauri::command]
 fn show_scan_window(app: tauri::AppHandle) -> Result<(), String> {
@@ -77,21 +85,19 @@ fn open_setting(app: &tauri::AppHandle, tab: &str) {
         return;
     };
 
-    let win = match tauri::WebviewWindowBuilder::from_config(app, &cfg).and_then(|b| b.build()) {
-        Ok(w) => w,
-        Err(e) => {
-            eprintln!("创建设置窗口失败: {e}");
-            return;
-        }
-    };
-    let _ = win.show();
-    let _ = win.set_focus();
+    // 不存在：按配置新建，但不要立刻显示
+    if let Err(e) = tauri::WebviewWindowBuilder::from_config(app, &cfg).and_then(|b| b.build()) {
+        eprintln!("创建设置窗口失败: {e}");
+        return;
+    }
+    // 不再在这里调用 win.show()
 
-    // 新窗口前端还没 mount 完，稍等再发事件
+    // 等待前端 mount 完并发送事件，前端会回调 show_window 来显示
     let app2 = app.clone();
     let tab2 = tab.to_string();
     std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_millis(300));
+        // 可以稍微延长等待时间，确保前端监听器已就绪
+        std::thread::sleep(std::time::Duration::from_millis(500));
         let _ = app2.emit_to("setting", "global:open_tab", tab2);
     });
 }
@@ -170,7 +176,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             capture_screen,
             show_scan_window,
-            hide_scan_window
+            hide_scan_window,
+            show_window
         ])
         // ---------- 启动 ----------
         .setup(|app| {
