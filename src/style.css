@@ -15,7 +15,7 @@ body {
   /* —— 遮罩 / 悬浮面板（扫码页继续用，不动） —— */
   --mask-bg: rgba(0, 0, 0, 0.62); /* 遮罩也稍微加高一点alpha，打包不会太透 */
 
-  /* 重点：打包Windows下backdrop‑filter会失效，提高底色alpha兜底 */
+  /* 重点：打包Windows下backdrop-filter会失效，提高底色alpha兜底 */
   /* dev有blur：rgba(30,30,32,0.72)；打包无blur兜底：0.86 */
   --flyout-bg: rgba(30, 30, 32, 0.86);
 
@@ -35,22 +35,22 @@ body {
   --shadow-flyout:
     0 10px 40px rgba(0, 0, 0, 0.7), 0 2px 8px rgba(0, 0, 0, 0.4); /* 阴影也加深一点兜底 */
   --shadow-soft: 0 4px 14px rgba(0, 0, 0, 0.45);
-  --transition-fast: 120ms ease‑out;
-  --transition-normal: 200ms ease‑out;
+  --transition-fast: 120ms ease-out;
+  --transition-normal: 200ms ease-out;
 
   /* —— WinUI3 深色主题令牌 —— */
   --win-bg: #202020;
-  --win-bg‑nav: #1c1c1c;
+  --win-bg-nav: #1c1c1c;
   --win-card: rgba(255, 255, 255, 0.051);
-  --win-card‑hover: rgba(255, 255, 255, 0.07);
-  --win‑stroke: rgba(255, 255, 255, 0.083);
-  --win‑subtle‑hover: rgba(255, 255, 255, 0.06);
-  --win‑subtle‑pressed: rgba(255, 255, 255, 0.04);
-  --win‑accent: #60cdff;
-  --win‑text‑1: #ffffff;
-  --win‑text‑2: rgba(255, 255, 255, 0.702);
-  --win‑text‑3: rgba(255, 255, 255, 0.451);
-  --win‑text‑disabled: rgba(255, 255, 255, 0.363);
+  --win-card-hover: rgba(255, 255, 255, 0.07);
+  --win-stroke: rgba(255, 255, 255, 0.083);
+  --win-subtle-hover: rgba(255, 255, 255, 0.06);
+  --win-subtle-pressed: rgba(255, 255, 255, 0.04);
+  --win-accent: #60cdff;
+  --win-text-1: #ffffff;
+  --win-text-2: rgba(255, 255, 255, 0.702);
+  --win-text-3: rgba(255, 255, 255, 0.451);
+  --win-text-disabled: rgba(255, 255, 255, 0.363);
 }
 
 *,

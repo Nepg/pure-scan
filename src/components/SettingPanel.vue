@@ -9,32 +9,6 @@
         <kbd>Alt</kbd><span class="plus">+</span><kbd>S</kbd>
       </div>
     </header>
-
-    <!-- 语言切换按钮组 -->
-    <section class="setting-group lang-group">
-      <div class="setting-item">
-        <div class="setting-info">
-          <div class="setting-title">Language / 语言</div>
-        </div>
-        <div class="lang-btn-group">
-          <button
-            class="lang-btn"
-            :class="{ active: currentLocale === 'zh' }"
-            @click="setLang('zh')"
-          >
-            中文
-          </button>
-          <button
-            class="lang-btn"
-            :class="{ active: currentLocale === 'en' }"
-            @click="setLang('en')"
-          >
-            English
-          </button>
-        </div>
-      </div>
-    </section>
-
     <section class="setting-group">
       <div class="setting-item">
         <div class="setting-info">
@@ -47,74 +21,47 @@
         </label>
       </div>
     </section>
-
     <div class="setting-footer">
       <span>version 0.1.0</span>
       <span class="dot">·</span>
-      <span>GitHub: Nepg/pure‑scan</span>
+      <span>GitHub: Nepg/pure-scan</span>
     </div>
   </div>
 </template>
-
 <script setup>
 import { ref, watch, onMounted, onUnmounted } from "vue";
 import { Store } from "@tauri-apps/plugin-store";
-import { t, currentLocale } from "../locales/index.js";
+// 引入t函数
+import { t } from "../locales/index.js";
 
 let store = null;
 let unlistenKey = null;
-let unlistenLangChange = null;
 const autoCloseOnCopy = ref(false);
-
-async function setLang(lang) {
-  currentLocale.value = lang;
-  await store.set("locale", lang);
-  await store.save();
-}
-
 onMounted(async () => {
   store = await Store.load("settings.json");
-
-  // 读取语言配置
-  const savedLang = await store.get("locale");
-  if (savedLang === "zh" || savedLang === "en") {
-    currentLocale.value = savedLang;
-  }
-
   autoCloseOnCopy.value = !!(await store.get("autoCloseOnCopy"));
-
-  // 监听自动关闭配置
   unlistenKey = await store.onKeyChange("autoCloseOnCopy", (newVal) => {
     autoCloseOnCopy.value = !!newVal;
   });
-
-  // ✅监听全局语言变更（其他窗口修改语言也会同步更新本界面）
-  unlistenLangChange = await store.onKeyChange("locale", (newVal) => {
-    if (newVal === "zh" || newVal === "en") {
-      currentLocale.value = newVal;
-    }
-  });
 });
-
 watch(autoCloseOnCopy, async (val) => {
   if (!store) return;
   await store.set("autoCloseOnCopy", val);
   await store.save();
 });
-
 onUnmounted(async () => {
   if (unlistenKey) unlistenKey();
-  if (unlistenLangChange) unlistenLangChange();
 });
 </script>
-
 <style scoped>
+/* 你的原有css保持不动 */
 .settings-wrap {
   width: 100%;
   padding: 24px 32px;
   box-sizing: border-box;
   color: var(--win-text-1);
 }
+/* —— 页头 —— */
 .settings-header {
   display: flex;
   align-items: flex-end;
@@ -135,6 +82,7 @@ onUnmounted(async () => {
   line-height: 20px;
   color: var(--win-text-3);
 }
+/* —— 快捷键 chip：低对比，无立体感 —— */
 .hotkey-tag {
   display: flex;
   align-items: center;
@@ -160,12 +108,12 @@ onUnmounted(async () => {
 .hotkey-tag .plus {
   color: var(--win-text-3);
 }
+/* —— 设置卡片 —— */
 .setting-group {
   background: var(--win-card);
   border: 1px solid var(--win-stroke);
   border-radius: 8px;
   overflow: hidden;
-  margin-bottom: 12px;
 }
 .setting-item {
   display: flex;
@@ -196,33 +144,6 @@ onUnmounted(async () => {
   line-height: 16px;
   color: var(--win-text-3);
 }
-
-/* =========语言切换按钮组========= */
-.lang-btn-group {
-  display: flex;
-  gap: 8px;
-}
-.lang-btn {
-  min-width: 78px;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: 4px;
-  border: 1px solid var(--win-stroke);
-  background: transparent;
-  color: var(--win-text‑2);
-  font-size: 13px;
-  cursor: default;
-  transition: 80ms ease;
-}
-.lang-btn:hover {
-  background: var(--win-subtle-hover);
-}
-.lang-btn.active {
-  background: var(--win-accent);
-  border-color: var(--win‑accent);
-  color: #000;
-}
-
 /* —— ToggleSwitch（WinUI3 形态） —— */
 .switch {
   position: relative;
@@ -268,6 +189,7 @@ onUnmounted(async () => {
 .switch:hover .thumb {
   background: var(--win-text-1);
 }
+/* 选中态：accent 轨道 + 深色拇指 */
 input:checked + .track {
   background: var(--win-accent);
   border-color: var(--win-accent);
@@ -278,8 +200,9 @@ input:checked + .track .thumb {
   height: 14px;
   background: var(--win-bg);
 }
+/* 键盘焦点 */
 input:focus-visible + .track {
-  outline: 2px solid var(--win-text-1, #fff);
+  outline: 2px solid var(--win-text-1);
   outline-offset: 2px;
 }
 .setting-footer {

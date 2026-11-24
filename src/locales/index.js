@@ -1,20 +1,3 @@
-import { ref } from "vue";
-import { Store } from "@tauri-apps/plugin-store";
-
-let localeReady = null;
-
-export function initLocale() {
-  if (localeReady) return localeReady;
-  localeReady = (async () => {
-    const store = await Store.load("settings.json");
-    const lang = await store.get("locale");
-    if (lang === "zh" || lang === "en") currentLocale.value = lang;
-    await store.onKeyChange("locale", (val) => {
-      if (val === "zh" || val === "en") currentLocale.value = val;
-    });
-  })();
-  return localeReady;
-}
 export const messages = {
   zh: {
     traySettings: "设置",
@@ -39,7 +22,7 @@ export const messages = {
     trayQuit: "Quit",
     settingsGeneral: "General",
     settingsDesc: "Adjust basic app behavior",
-    autoCloseTitle: "Auto-close scan window after copy",
+    autoCloseTitle: "Auto‑close scan window after copy",
     autoCloseDesc: "Only works for single scan result",
     tooltipReselect: "Reselect area",
     tooltipExitEsc: "Exit (ESC)",
@@ -54,10 +37,9 @@ export const messages = {
   },
 };
 
-// ✅响应式语言变量
-export const currentLocale = ref("en");
+// ✅构建时Vite静态替换 import.meta.env，打包后是硬编码字符串，运行时不能改
+const BUILD_LANG = import.meta.env.VITE_LANG || "en";
 
 export function t(key) {
-  const lang = currentLocale.value;
-  return messages[lang]?.[key] ?? messages.en[key];
+  return messages[BUILD_LANG]?.[key] ?? messages.en[key];
 }
