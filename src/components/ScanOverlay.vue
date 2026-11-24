@@ -59,32 +59,19 @@ const showSelection = ref(false);
 const isSelecting = ref(false);
 const selectionBox = reactive({ x: 0, y: 0, width: 0, height: 0 });
 const resultList = ref([]);
-const isDraggingPanel = ref(false);
-const dragOffset = reactive({ x: 0, y: 0 });
 const showSettings = ref(false);
 const autoCloseOnCopy = ref(false);
 
-// ResultPanel 固定宽度，面板底边距离屏幕底部边距
+// 面板宽度与底部边距
 const PANEL_WIDTH = 440;
 const PANEL_BOTTOM_MARGIN = 28;
-// 面板最大高度 540px（css写死max‑height:540）
-const PANEL_MAX_HEIGHT = 540;
 
-const panelPosition = reactive({
-  x: 0,
-  y: 0,
-});
+const isDraggingPanel = ref(false);
+const isPanelDetached = ref(false); // 是否被拖离"底部居中"锚定态
+const dragOffset = reactive({ x: 0, y: 0 });
+const panelPosition = reactive({ x: 0, y: 0 });
 
-// 默认位置：水平居中，面板底边距离屏幕底部 PANEL_BOTTOM_MARGIN
-function getBottomCenterPos() {
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  return {
-    x: (w - PANEL_WIDTH) / 2,
-    // top = 屏幕高度 − 面板最大高度 − 底边边距
-    y: h - PANEL_MAX_HEIGHT - PANEL_BOTTOM_MARGIN,
-  };
-}
+const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
 
 let store = null;
 let unlistenScanOpen = null;
@@ -160,10 +147,17 @@ async function handleMouseUp() {
 
 const handleMouseMove = (e) => {
   if (isDraggingPanel.value) {
-    panelPosition.x = e.clientX - dragOffset.x;
-    panelPosition.y = e.clientY - dragOffset.y;
+    const panelEl = document.querySelector(".result-panel");
+    if (!panelEl) return;
+    const rect = panelEl.getBoundingClientRect();
+    const maxX = Math.max(0, window.innerWidth - rect.width);
+    const maxY = Math.max(0, window.innerHeight - rect.height);
+
+    panelPosition.x = clamp(e.clientX - dragOffset.x, 0, maxX);
+    panelPosition.y = clamp(e.clientY - dragOffset.y, 0, maxY);
     return;
   }
+
   if (!isSelecting.value) return;
   selectionBox.width = e.clientX - selectionBox.x;
   selectionBox.height = e.clientY - selectionBox.y;
@@ -190,15 +184,17 @@ const handleRightClick = (e) => {
 
 // -------------- 扫码业务逻辑 --------------
 /** 初始化扫码会话：重新截图，重置状态 */
+// initScan 中：
 const initScan = async () => {
   resultList.value = [];
   Object.assign(selectionBox, { x: 0, y: 0, width: 0, height: 0 });
   showSelection.value = false;
 
-  // 重置：底部水平居中
-  const pos = getBottomCenterPos();
-  panelPosition.x = pos.x;
-  panelPosition.y = pos.y;
+  // 复位：回到屏幕底部居中 + 向上展开
+  isPanelDetached.value = false;
+  isDraggingPanel.value = false;
+  panelPosition.x = 0;
+  panelPosition.y = 0;
 
   screenImage.value = await invoke("capture_screen");
   overlayRef.value?.focus();
@@ -241,6 +237,19 @@ const handleDeleteResult = (index) => resultList.value.splice(index, 1);
 
 /** 拖拽结果面板 */
 const handlePanelDragStart = (e) => {
+  const panelEl =
+    e.target instanceof Element ? e.target.closest(".result-panel") : null;
+  if (!panelEl) return;
+
+  const rect = panelEl.getBoundingClientRect();
+
+  // 第一次拖拽：把当前的"视觉位置"换算成 top/left，避免位置跳变
+  if (!isPanelDetached.value) {
+    panelPosition.x = rect.left;
+    panelPosition.y = rect.top;
+    isPanelDetached.value = true;
+  }
+
   isDraggingPanel.value = true;
   dragOffset.x = e.clientX - panelPosition.x;
   dragOffset.y = e.clientY - panelPosition.y;
@@ -259,18 +268,24 @@ const selectionStyle = computed(() => ({
   width: `${Math.abs(selectionBox.width)}px`,
   height: `${Math.abs(selectionBox.height)}px`,
 }));
+const panelStyle = computed(() => {
+  // 屏幕很小时才让视口来兜底，防止顶部溢出
+  if (isPanelDetached.value) {
+    return {
+      left: `${panelPosition.x}px`,
+      top: `${panelPosition.y}px`,
+      bottom: "auto",
+    };
+  }
 
-const panelStyle = computed(() => ({
-  left: `${panelPosition.x}px`,
-  top: `${panelPosition.y}px`,
-}));
-
+  return {
+    left: `calc(50% - ${PANEL_WIDTH / 2}px)`,
+    bottom: `${PANEL_BOTTOM_MARGIN}px`,
+    top: "auto",
+  };
+});
 // -------------- 生命周期 --------------
 onMounted(async () => {
-  const pos = getBottomCenterPos();
-  panelPosition.x = pos.x;
-  panelPosition.y = pos.y;
-
   store = await Store.load("settings.json");
   autoCloseOnCopy.value = (await store.get("autoCloseOnCopy")) || false;
 

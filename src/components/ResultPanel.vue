@@ -1,5 +1,5 @@
 <template>
-  <div class="result-panel" @mousedown.stop>
+  <div class="result-panel" ref="panelRef" :style="inlineStyle" @mousedown.stop>
     <!-- 标题行 -->
     <div class="panel-header" @mousedown="$emit('drag-start', $event)">
       <span class="panel-title">扫码结果 ({{ results.length }})</span>
@@ -64,7 +64,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from "vue";
+import { ref, computed, onMounted, nextTick, watch } from "vue";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 
 const props = defineProps({ results: { type: Array, default: () => [] } });
@@ -91,13 +91,48 @@ const copySelected = async () => {
 };
 
 const isUrl = (text) => /^https?:\/\/.+/i.test(text);
+
+// ✅ 可见的最大条数（滚动条从这里开始出现）。想"6 条后滚动"就改成 6
+const MAX_VISIBLE_ITEMS = 7;
+
+const panelRef = ref(null);
+const measuredMaxHeight = ref(null);
+
+const inlineStyle = computed(() =>
+  measuredMaxHeight.value ? { maxHeight: `${measuredMaxHeight.value}px` } : {},
+);
+
+const measureMaxHeight = () => {
+  nextTick(() => {
+    const root = panelRef.value;
+    if (!root) return;
+
+    const header = root.querySelector(".panel-header");
+    const actions = root.querySelector(".panel-actions");
+    const item = root.querySelector(".result-item");
+    if (!header || !actions || !item) return; // 空列表时量不到，等下次
+
+    const list = root.querySelector(".result-list");
+    const cs = getComputedStyle(list);
+    const listPadding =
+      parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+
+    measuredMaxHeight.value =
+      header.offsetHeight +
+      actions.offsetHeight +
+      item.offsetHeight * MAX_VISIBLE_ITEMS +
+      listPadding;
+  });
+};
+
+onMounted(measureMaxHeight);
+watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 </script>
 
 <style scoped>
 .result-panel {
   position: absolute;
   width: 440px;
-  max-height: 420px;
   display: flex;
   flex-direction: column;
   z-index: 20;
@@ -130,6 +165,7 @@ const isUrl = (text) => /^https?:\/\/.+/i.test(text);
   padding: 12px 16px;
   cursor: move;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
 }
 .panel-title {
   font-size: 14px;
@@ -165,6 +201,7 @@ const isUrl = (text) => /^https?:\/\/.+/i.test(text);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   font-size: 13px;
   color: var(--text-secondary);
+  flex-shrink: 0;
 }
 
 .select-all {
@@ -197,8 +234,10 @@ const isUrl = (text) => /^https?:\/\/.+/i.test(text);
 
 .result-list {
   flex: 1;
+  min-height: 0; /* 允许 flex 子项收缩到 0，overflow-y 才会生效 */
   overflow-y: auto;
   padding: 4px 0;
+  scrollbar-gutter: stable;
 }
 
 .result-item {
