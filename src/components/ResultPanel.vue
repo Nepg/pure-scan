@@ -7,14 +7,21 @@
         <span class="count-chip">{{ results.length }}</span>
       </div>
       <button class="caption-btn" title="关闭" @click="$emit('close')">
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path
-            d="M4.5 4.5l7 7M11.5 4.5l-7 7"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.2"
-            stroke-linecap="round"
-          />
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="icon icon-tabler icons-tabler-outline icon-tabler-x"
+        >
+          <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+          <path d="M18 6l-12 12" />
+          <path d="M6 6l12 12" />
         </svg>
       </button>
     </header>
@@ -89,23 +96,24 @@
 
         <div class="item-actions">
           <button class="icon-btn" title="复制" @click="$emit('copy', item)">
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <rect
-                x="4.6"
-                y="4.6"
-                width="8"
-                height="8"
-                rx="1.2"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.2"
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="icon icon-tabler icons-tabler-outline icon-tabler-copy"
+            >
+              <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+              <path
+                d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666"
               />
               <path
-                d="M6 4.6V3.2c0-.4.3-.7.7-.7h6c.4 0 .7.3.7.7v6c0 .4-.3.7-.7.7H11.4"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.2"
-                stroke-linecap="round"
+                d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"
               />
             </svg>
           </button>
@@ -116,22 +124,24 @@
             title="在浏览器打开"
             @click="$emit('open', item)"
           >
-            <svg viewBox="0 0 16 16" aria-hidden="true">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="icon icon-tabler icons-tabler-outline icon-tabler-external-link"
+            >
+              <path stroke="none" d="M0 0h24v24H0z" fill="none" />
               <path
-                d="M9.5 3.5h3v3M12.5 3.5L7.3 8.7"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.3"
-                stroke-linecap="round"
-                stroke-linejoin="round"
+                d="M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6"
               />
-              <path
-                d="M11.5 9.2v2.8c0 .55-.45 1-1 1H4.2c-.55 0-1-.45-1-1V5.7c0-.55.45-1 1-1H7"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.3"
-                stroke-linecap="round"
-              />
+              <path d="M11 13l9 -9" />
+              <path d="M15 4h5v5" />
             </svg>
           </button>
 
@@ -140,15 +150,24 @@
             title="删除"
             @click="$emit('delete', index)"
           >
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path
-                d="M3 4.6h10M6.6 4.6V3.3c0-.4.3-.7.7-.7h1.4c.4 0 .7.3.7.7v1.3M5.1 4.6l.55 8.1c.03.47.42.83.89.83h2.92c.47 0 .86-.36.89-.83l.55-8.1"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="icon icon-tabler icons-tabler-outline icon-tabler-trash"
+            >
+              <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+              <path d="M4 7l16 0" />
+              <path d="M10 11l0 6" />
+              <path d="M14 11l0 6" />
+              <path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" />
+              <path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" />
             </svg>
           </button>
         </div>

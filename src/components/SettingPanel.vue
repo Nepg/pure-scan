@@ -2,7 +2,7 @@
   <div class="setting-layout" v-if="ready">
     <!-- 左侧 NavigationView -->
     <aside class="nav-pane">
-      <div class="nav-header">设置</div>
+      <div class="nav-header">首选项</div>
       <nav class="nav-list">
         <button
           class="nav-item"
@@ -10,22 +10,23 @@
           @click="activeTab = 'general'"
         >
           <span class="nav-pill" />
-          <svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="icon icon-tabler icons-tabler-outline icon-tabler-settings"
+          >
+            <path stroke="none" d="M0 0h24v24H0z" fill="none" />
             <path
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.3"
-              stroke-linejoin="round"
-              d="M6.6 1.8h2.8l.35 1.5c.5.18.95.45 1.35.78l1.45-.55 1.4 2.4-1.15 1.05c.1.5.15 1 .15 1.52s-.05 1.02-.15 1.52l1.15 1.05-1.4 2.4-1.45-.55c-.4.33-.85.6-1.35.78l-.35 1.5H6.6l-.35-1.5a5.2 5.2 0 0 1-1.35-.78l-1.45.55-1.4-2.4 1.15-1.05A6 6 0 0 1 3.05 8c0-.52.05-1.02.15-1.52L2.05 5.43l1.4-2.4 1.45.55c.4-.33.85-.6 1.35-.78l.35-1.5Z"
+              d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065"
             />
-            <circle
-              cx="8"
-              cy="8"
-              r="1.9"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.3"
-            />
+            <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
           </svg>
           <span class="nav-label">通用</span>
         </button>
@@ -36,22 +37,22 @@
           @click="activeTab = 'about'"
         >
           <span class="nav-pill" />
-          <svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-            <circle
-              cx="8"
-              cy="8"
-              r="6"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.3"
-            />
-            <circle cx="8" cy="5" r="0.85" fill="currentColor" />
-            <path
-              d="M8 7.4v4"
-              stroke="currentColor"
-              stroke-width="1.3"
-              stroke-linecap="round"
-            />
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="icon icon-tabler icons-tabler-outline icon-tabler-info-circle"
+          >
+            <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+            <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
+            <path d="M12 9h.01" />
+            <path d="M11 12h1v4h1" />
           </svg>
           <span class="nav-label">关于</span>
         </button>

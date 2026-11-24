@@ -1,7 +1,7 @@
 <template>
   <div class="top-toolbar">
     <button class="tool-btn" title="重新框选" @click="$emit('manual-select')">
-      <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+      <!-- <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
         <path
           d="M2.5 5.5V3.8c0-.72.58-1.3 1.3-1.3h1.7M13.5 5.5V3.8c0-.72-.58-1.3-1.3-1.3h-1.7M2.5 10.5v1.7c0 .72.58 1.3 1.3 1.3h1.7M13.5 10.5v1.7c0 .72-.58 1.3-1.3 1.3h-1.7"
           fill="none"
@@ -9,6 +9,24 @@
           stroke-width="1.3"
           stroke-linecap="round"
         />
+      </svg> -->
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="icon icon-tabler icons-tabler-outline icon-tabler-border-corners"
+      >
+        <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+        <path d="M16 4h2a2 2 0 0 1 2 2v2" />
+        <path d="M20 16v2a2 2 0 0 1 -2 2h-2" />
+        <path d="M8 20h-2a2 2 0 0 1 -2 -2v-2" />
+        <path d="M4 8v-2a2 2 0 0 1 2 -2h2" />
       </svg>
       <span>重新框选</span>
     </button>
@@ -16,7 +34,7 @@
     <div class="divider" />
 
     <button class="tool-btn danger" title="退出（ESC）" @click="$emit('exit')">
-      <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+      <!-- <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
         <path
           d="M4 4l8 8M12 4l-8 8"
           fill="none"
@@ -24,6 +42,22 @@
           stroke-width="1.4"
           stroke-linecap="round"
         />
+      </svg> -->
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="icon icon-tabler icons-tabler-outline icon-tabler-x"
+      >
+        <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+        <path d="M18 6l-12 12" />
+        <path d="M6 6l12 12" />
       </svg>
       <span>退出</span>
       <kbd class="kbd">ESC</kbd>

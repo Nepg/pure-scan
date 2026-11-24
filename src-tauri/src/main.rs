@@ -59,9 +59,9 @@ fn hide_scan_window(app: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-// ==================== 设置窗口 ====================
+// ==================== 首选项窗口 ====================
 
-/// 打开设置窗口并切到指定页签（general / about）
+/// 打开首选项窗口并切到指定页签（general / about）
 fn open_setting(app: &tauri::AppHandle, tab: &str) {
     // 已存在：直接显示 + 切页签
     if let Some(w) = app.get_webview_window("setting") {
@@ -105,7 +105,7 @@ fn open_setting(app: &tauri::AppHandle, tab: &str) {
 // ==================== 托盘 / 快捷键 / 通知 ====================
 
 fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
-    let settings_item = MenuItem::with_id(app, "settings", "设置", true, None::<&str>)?;
+    let settings_item = MenuItem::with_id(app, "settings", "首选项", true, None::<&str>)?;
     let about_item = MenuItem::with_id(app, "about", "关于", true, None::<&str>)?;
     let quit_item = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&settings_item, &about_item, &quit_item])?;

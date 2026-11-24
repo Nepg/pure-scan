@@ -34,7 +34,7 @@
         "alwaysOnTop": false,
         "skipTaskbar": false,
         "visible": false,
-        "resizable": true,
+        "resizable": false,
         "backgroundColor": "#141416"
       }
     ],
