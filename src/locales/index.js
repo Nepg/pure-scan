@@ -1,5 +1,20 @@
 import { ref } from "vue";
+import { Store } from "@tauri-apps/plugin-store";
 
+let localeReady = null;
+
+export function initLocale() {
+  if (localeReady) return localeReady;
+  localeReady = (async () => {
+    const store = await Store.load("settings.json");
+    const lang = await store.get("locale");
+    if (lang === "zh" || lang === "en") currentLocale.value = lang;
+    await store.onKeyChange("locale", (val) => {
+      if (val === "zh" || val === "en") currentLocale.value = val;
+    });
+  })();
+  return localeReady;
+}
 export const messages = {
   zh: {
     traySettings: "设置",
