@@ -31,6 +31,7 @@
       @copy="handleCopy"
       @open="handleOpenUrl"
       @delete="handleDeleteResult"
+      @delete-selected="handleDeleteSelected"
       @drag-start="handlePanelDragStart"
     />
   </div>
@@ -198,7 +199,15 @@ const resetSelection = () => {
   resultList.value = [];
   Object.assign(selectionBox, { width: 0, height: 0 });
 };
-
+/** 删除多条选中结果 */
+const handleDeleteSelected = (indexArr) => {
+  // 降序排序，先删大下标，防止数组下标偏移
+  const sorted = [...indexArr].sort((a, b) => b - a);
+  for (const idx of sorted) {
+    resultList.value.splice(idx, 1);
+  }
+};
+/** 删除单条结果*/
 const handleDeleteResult = (index) => resultList.value.splice(index, 1);
 
 const handlePanelDragStart = (e) => {

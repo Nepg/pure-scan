@@ -43,14 +43,22 @@
         </span>
         <span class="checkbox-label">全选</span>
       </label>
-
-      <button
-        class="accent-btn"
-        :disabled="selectedCount === 0"
-        @click="copySelected"
-      >
-        复制已选{{ selectedCount > 0 ? ` (${selectedCount})` : "" }}
-      </button>
+      <div class="action-btn-group">
+        <button
+          class="accent-btn"
+          :disabled="selectedCount === 0"
+          @click="copySelected"
+        >
+          复制已选{{ selectedCount > 0 ? ` (${selectedCount})` : "" }}
+        </button>
+        <button
+          class="danger-btn"
+          :disabled="selectedCount === 0"
+          @click="handleDeleteSelected"
+        >
+          删除已选{{ selectedCount > 0 ? ` (${selectedCount})` : "" }}
+        </button>
+      </div>
     </div>
 
     <!-- 结果列表 -->
@@ -154,7 +162,14 @@ import { ref, computed, watch, onMounted, nextTick } from "vue";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 
 const props = defineProps({ results: { type: Array, default: () => [] } });
-const emit = defineEmits(["close", "copy", "open", "delete", "drag-start"]);
+const emit = defineEmits([
+  "close",
+  "copy",
+  "open",
+  "delete",
+  "drag-start",
+  "delete-selected",
+]);
 
 const selectedIndexes = ref([]);
 const selectedCount = computed(() => selectedIndexes.value.length);
@@ -181,7 +196,13 @@ const copySelected = async () => {
   const text = selectedIndexes.value.map((i) => props.results[i]).join("\n");
   await writeText(text);
 };
-
+// 新增：删除已选
+const handleDeleteSelected = () => {
+  // 把选中索引数组抛给父组件
+  emit("delete-selected", [...selectedIndexes.value]);
+  // 清空选中状态
+  selectedIndexes.value = [];
+};
 const isUrl = (text) => /^https?:\/\/.+/i.test(text);
 
 // 结果被删/变更时，剔除越界索引，避免 selectedCount 与复制内容不同步
@@ -360,6 +381,75 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   background-color: #4fbce8;
 }
 .accent-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+  pointer-events: none;
+}
+.panel-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  flex-shrink: 0;
+  height: 44px;
+}
+.action-btn-group {
+  display: flex;
+  gap: 8px;
+}
+.accent-btn {
+  height: 28px;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #000;
+  background-color: var(--win-accent, var(--accent));
+  border: 1px solid transparent;
+  border-bottom-color: rgba(0, 0, 0, 0.15);
+  border-radius: 4px;
+  cursor: default;
+  outline: none;
+  transition:
+    background-color 80ms ease,
+    opacity 80ms ease;
+}
+.accent-btn:hover {
+  background-color: #7ad7ff;
+}
+.accent-btn:active {
+  background-color: #4fbce8;
+}
+.accent-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+  pointer-events: none;
+}
+.danger-btn {
+  height: 28px;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  background-color: #c43838;
+  border: 1px solid transparent;
+  border-bottom-color: rgba(0, 0, 0, 0.15);
+  border-radius: 4px;
+  cursor: default;
+  outline: none;
+  transition:
+    background-color 80ms ease,
+    opacity 80ms ease;
+}
+.danger-btn:hover {
+  background-color: #dd4444;
+}
+.danger-btn:active {
+  background-color: #b02f2f;
+}
+.danger-btn:disabled {
   opacity: 0.35;
   cursor: default;
   pointer-events: none;
