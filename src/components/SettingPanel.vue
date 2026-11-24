@@ -22,15 +22,42 @@
         </label>
       </div>
     </section>
+    <div class="setting-footer">
+      <span>版本 0.1.0</span>
+      <span class="dot">·</span>
+      <span>GitHub: Nepg/pure-scan</span>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, watch } from "vue";
-const autoCloseOnCopy = ref(localStorage.getItem("autoCloseOnCopy") === "true");
+import { ref, watch, onMounted, onUnmounted } from "vue";
+import { Store } from "@tauri-apps/plugin-store";
 
-watch(autoCloseOnCopy, (val) => {
-  localStorage.setItem("autoCloseOnCopy", val);
+let store = null;
+let unlistenKey = null;
+const autoCloseOnCopy = ref(false);
+
+onMounted(async () => {
+  // 和 ScanOverlay 使用同一个 settings.json
+  store = await Store.load("settings.json");
+  // 读取初始值
+  autoCloseOnCopy.value = !!(await store.get("autoCloseOnCopy"));
+
+  // 监听配置变化，store内部变更自动同步ref
+  unlistenKey = await store.onKeyChange("autoCloseOnCopy", (newVal) => {
+    autoCloseOnCopy.value = !!newVal;
+  });
+});
+
+watch(autoCloseOnCopy, async (val) => {
+  if (!store) return;
+  await store.set("autoCloseOnCopy", val);
+  await store.save();
+});
+
+onUnmounted(async () => {
+  if (unlistenKey) unlistenKey();
 });
 </script>
 
@@ -190,5 +217,25 @@ input:checked + .track .thumb {
 input:focus-visible + .track {
   outline: 2px solid var(--win-text-1);
   outline-offset: 2px;
+}
+
+.setting-footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 16px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+  user-select: none;
+}
+
+.setting-footer .dot {
+  opacity: 0.25;
 }
 </style>

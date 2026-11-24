@@ -60,19 +60,17 @@ fn hide_scan_window(app: tauri::AppHandle) -> Result<(), String> {
 }
 
 // ==================== 设置窗口 ====================
-
-/// 打开设置窗口并切到指定页签（general / about）
-fn open_setting(app: &tauri::AppHandle, tab: &str) {
-    // 已存在：直接显示 + 切页签
+/// 打开设置窗口
+fn open_setting(app: &tauri::AppHandle, _tab: &str) {
+    // 窗口已经存在：直接显示+聚焦
     if let Some(w) = app.get_webview_window("setting") {
         let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
-        let _ = app.emit_to("setting", "global:open_tab", tab.to_string());
         return;
     }
 
-    // 不存在：按 tauri.conf.json 的配置新建
+    // 窗口不存在：直接创建并且show，不再后台藏着
     let Some(cfg) = app
         .config()
         .app
@@ -85,21 +83,16 @@ fn open_setting(app: &tauri::AppHandle, tab: &str) {
         return;
     };
 
-    // 不存在：按配置新建，但不要立刻显示
-    if let Err(e) = tauri::WebviewWindowBuilder::from_config(app, &cfg).and_then(|b| b.build()) {
-        eprintln!("创建设置窗口失败: {e}");
-        return;
+    match tauri::WebviewWindowBuilder::from_config(app, &cfg).and_then(|b| b.build()) {
+        Ok(w) => {
+            // 创建完成立刻显示窗口
+            let _ = w.show();
+            let _ = w.set_focus();
+        }
+        Err(e) => {
+            eprintln!("创建设置窗口失败: {e}");
+        }
     }
-    // 不再在这里调用 win.show()
-
-    // 等待前端 mount 完并发送事件，前端会回调 show_window 来显示
-    let app2 = app.clone();
-    let tab2 = tab.to_string();
-    std::thread::spawn(move || {
-        // 可以稍微延长等待时间，确保前端监听器已就绪
-        std::thread::sleep(std::time::Duration::from_millis(500));
-        let _ = app2.emit_to("setting", "global:open_tab", tab2);
-    });
 }
 
 // ==================== 托盘 / 快捷键 / 通知 ====================
