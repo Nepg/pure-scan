@@ -6,7 +6,7 @@
         <span class="panel-title">扫码结果</span>
         <span class="count-chip">{{ results.length }}</span>
       </div>
-      <button class="caption-btn" title="关闭" @click="$emit('close')">
+      <button class="caption-btn" title="退出（ESC）" @click="$emit('close')">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           width="24"
