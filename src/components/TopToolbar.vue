@@ -3,12 +3,10 @@
     <button class="tool-btn" title="重新框选" @click="$emit('manual-select')">
       <svg
         xmlns="http://www.w3.org/2000/svg"
-        width="24"
-        height="24"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        stroke-width="2"
+        stroke-width="1.75"
         stroke-linecap="round"
         stroke-linejoin="round"
         class="icon icon-tabler icons-tabler-outline icon-tabler-border-corners"
@@ -19,7 +17,6 @@
         <path d="M8 20h-2a2 2 0 0 1 -2 -2v-2" />
         <path d="M4 8v-2a2 2 0 0 1 2 -2h2" />
       </svg>
-      <span>重新框选</span>
     </button>
 
     <div class="divider" />
@@ -27,12 +24,10 @@
     <button class="tool-btn danger" title="退出（ESC）" @click="$emit('exit')">
       <svg
         xmlns="http://www.w3.org/2000/svg"
-        width="24"
-        height="24"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        stroke-width="2"
+        stroke-width="1.75"
         stroke-linecap="round"
         stroke-linejoin="round"
         class="icon icon-tabler icons-tabler-outline icon-tabler-x"
@@ -41,8 +36,6 @@
         <path d="M18 6l-12 12" />
         <path d="M6 6l12 12" />
       </svg>
-      <span>退出</span>
-      <kbd class="kbd">ESC</kbd>
     </button>
   </div>
 </template>
@@ -88,16 +81,15 @@ defineEmits(["manual-select", "exit"]);
 .tool-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 10px;
+  justify-content: center;
+  width: 48px;
+  height: 40px;
+  padding: 0;
   border: none;
   border-radius: 5px;
   background: transparent;
   color: var(--win-text-1, var(--text-primary));
   font-family: inherit;
-  font-size: 13px;
-  line-height: 1;
   cursor: default;
   outline: none;
   transition: background-color 80ms ease;
@@ -122,12 +114,10 @@ defineEmits(["manual-select", "exit"]);
 }
 
 .icon {
-  width: 14px;
-  height: 14px;
+  display: block;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
-  color: var(--win-text-2, var(--text-secondary));
-}
-.tool-btn:hover .icon {
   color: var(--win-text-1, var(--text-primary));
 }
 .tool-btn.danger:hover .icon {
@@ -139,23 +129,5 @@ defineEmits(["manual-select", "exit"]);
   height: 16px;
   margin: 0 2px;
   background: rgba(255, 255, 255, 0.14);
-}
-
-/* ESC 键帽 */
-.kbd {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 18px;
-  padding: 0 5px;
-  margin-left: 2px;
-  font-family: inherit;
-  font-size: 10px;
-  letter-spacing: 0.02em;
-  color: var(--win-text-3, var(--text-hint));
-  background-color: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-bottom-width: 2px;
-  border-radius: 4px;
 }
 </style>
