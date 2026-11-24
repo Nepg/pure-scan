@@ -98,8 +98,8 @@ fn open_setting(app: &tauri::AppHandle, _tab: &str) {
 // ==================== 托盘 / 快捷键 / 通知 ====================
 
 fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
-    let settings_item = MenuItem::with_id(app, "settings", "设置", true, None::<&str>)?;
-    let quit_item = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
+    let settings_item = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
+    let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     // 删掉 about_item，菜单只两个选项
     let menu = Menu::with_items(app, &[&settings_item, &quit_item])?;
 
@@ -143,8 +143,8 @@ fn notify_started(app: &tauri::App) {
     let _ = app
         .notification()
         .builder()
-        .title("Pure Scan 已启动")
-        .body("按 Alt+S 开始扫码，右键托盘图标查看菜单。")
+        .title("Pure Scan started")
+        .body("Press Alt+S to start scanning, right‑click tray icon for menu.")
         .show();
 }
 

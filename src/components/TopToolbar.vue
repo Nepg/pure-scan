@@ -1,6 +1,10 @@
 <template>
   <div class="top-toolbar">
-    <button class="tool-btn" title="重新框选" @click="$emit('manual-select')">
+    <button
+      class="tool-btn"
+      :title="t('tooltipReselect')"
+      @click="$emit('manual-select')"
+    >
       <svg
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 24 24"
@@ -18,10 +22,12 @@
         <path d="M4 8v-2a2 2 0 0 1 2 -2h2" />
       </svg>
     </button>
-
     <div class="divider" />
-
-    <button class="tool-btn danger" title="退出（ESC）" @click="$emit('exit')">
+    <button
+      class="tool-btn danger"
+      :title="t('tooltipExitEsc')"
+      @click="$emit('exit')"
+    >
       <svg
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 24 24"
@@ -39,8 +45,8 @@
     </button>
   </div>
 </template>
-
 <script setup>
+import { t } from "../locales/index.js";
 defineEmits(["manual-select", "exit"]);
 </script>
 

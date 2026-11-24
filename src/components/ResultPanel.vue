@@ -3,10 +3,14 @@
     <!-- 标题栏 -->
     <header class="panel-header" @mousedown="$emit('drag-start', $event)">
       <div class="title-group">
-        <span class="panel-title">扫码结果</span>
+        <span class="panel-title">{{ t("panelTitleScanResult") }}</span>
         <span class="count-chip">{{ results.length }}</span>
       </div>
-      <button class="caption-btn" title="退出（ESC）" @click="$emit('close')">
+      <button
+        class="caption-btn"
+        :title="t('tooltipClose')"
+        @click="$emit('close')"
+      >
         <svg
           xmlns="http://www.w3.org/2000/svg"
           width="24"
@@ -25,7 +29,6 @@
         </svg>
       </button>
     </header>
-
     <!-- 操作条 -->
     <div class="panel-actions">
       <label class="checkbox">
@@ -48,7 +51,7 @@
           </svg>
           <span class="checkbox-dash" />
         </span>
-        <span class="checkbox-label">全选</span>
+        <span class="checkbox-label">{{ t("labelSelectAll") }}</span>
       </label>
       <div class="action-btn-group">
         <button
@@ -56,18 +59,17 @@
           :disabled="selectedCount === 0"
           @click="copySelected"
         >
-          复制已选{{ selectedCount > 0 ? ` (${selectedCount})` : "" }}
+          {{ copySelectedText }}
         </button>
         <button
           class="danger-btn"
           :disabled="selectedCount === 0"
           @click="handleDeleteSelected"
         >
-          删除已选{{ selectedCount > 0 ? ` (${selectedCount})` : "" }}
+          {{ deleteSelectedText }}
         </button>
       </div>
     </div>
-
     <!-- 结果列表 -->
     <div class="result-list">
       <div
@@ -91,11 +93,13 @@
             </svg>
           </span>
         </label>
-
         <span class="item-text" :title="item">{{ item }}</span>
-
         <div class="item-actions">
-          <button class="icon-btn" title="复制" @click="$emit('copy', item)">
+          <button
+            class="icon-btn"
+            :title="t('tooltipCopy')"
+            @click="$emit('copy', item)"
+          >
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="24"
@@ -117,11 +121,10 @@
               />
             </svg>
           </button>
-
           <button
             v-if="isUrl(item)"
             class="icon-btn accent"
-            title="在浏览器打开"
+            :title="t('tooltipOpenBrowser')"
             @click="$emit('open', item)"
           >
             <svg
@@ -144,10 +147,9 @@
               <path d="M15 4h5v5" />
             </svg>
           </button>
-
           <button
             class="icon-btn danger"
-            title="删除"
+            :title="t('tooltipDelete')"
             @click="$emit('delete', index)"
           >
             <svg
@@ -179,7 +181,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, nextTick } from "vue";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
-
+import { t } from "../locales/index.js";
 const props = defineProps({ results: { type: Array, default: () => [] } });
 const emit = defineEmits([
   "close",
@@ -189,58 +191,58 @@ const emit = defineEmits([
   "drag-start",
   "delete-selected",
 ]);
-
 const selectedIndexes = ref([]);
 const selectedCount = computed(() => selectedIndexes.value.length);
-
 const isAllSelected = computed(
   () =>
     props.results.length > 0 &&
     selectedIndexes.value.length === props.results.length,
 );
-
 const isPartiallySelected = computed(
   () =>
     selectedIndexes.value.length > 0 &&
     selectedIndexes.value.length < props.results.length,
 );
 
+// ✅缺失的两个计算属性
+const copySelectedText = computed(() => {
+  return selectedCount.value > 0
+    ? `${t("btnCopySelected")} (${selectedCount.value})`
+    : t("btnCopySelected");
+});
+const deleteSelectedText = computed(() => {
+  return selectedCount.value > 0
+    ? `${t("btnDeleteSelected")} (${selectedCount.value})`
+    : t("btnDeleteSelected");
+});
+
 const toggleSelectAll = () => {
   selectedIndexes.value = isAllSelected.value
     ? []
     : props.results.map((_, i) => i);
 };
-
 const copySelected = async () => {
   const text = selectedIndexes.value.map((i) => props.results[i]).join("\n");
   await writeText(text);
 };
-// 新增：删除已选
 const handleDeleteSelected = () => {
-  // 把选中索引数组抛给父组件
   emit("delete-selected", [...selectedIndexes.value]);
-  // 清空选中状态
   selectedIndexes.value = [];
 };
 const isUrl = (text) => /^https?:\/\/.+/i.test(text);
 
-// 结果被删/变更时，剔除越界索引，避免 selectedCount 与复制内容不同步
 watch(
   () => props.results.length,
   (len) => {
     selectedIndexes.value = selectedIndexes.value.filter((i) => i < len);
   },
 );
-
 const MAX_VISIBLE_ITEMS = 7;
-
 const panelRef = ref(null);
 const measuredMaxHeight = ref(null);
-
 const inlineStyle = computed(() =>
   measuredMaxHeight.value ? { maxHeight: `${measuredMaxHeight.value}px` } : {},
 );
-
 const measureMaxHeight = () => {
   nextTick(() => {
     const root = panelRef.value;
@@ -249,12 +251,10 @@ const measureMaxHeight = () => {
     const actions = root.querySelector(".panel-actions");
     const item = root.querySelector(".result-item");
     if (!header || !actions || !item) return;
-
     const list = root.querySelector(".result-list");
     const cs = getComputedStyle(list);
     const listPadding =
       parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-
     measuredMaxHeight.value =
       header.offsetHeight +
       actions.offsetHeight +
@@ -262,7 +262,6 @@ const measureMaxHeight = () => {
       listPadding;
   });
 };
-
 onMounted(measureMaxHeight);
 watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 </script>
