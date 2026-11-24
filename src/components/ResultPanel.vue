@@ -434,7 +434,7 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 .checkbox {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   position: relative;
   cursor: default;
   outline: none;
@@ -507,6 +507,7 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 }
 .checkbox-label {
   font-size: 14px;
+  line-height: 20px;
   color: var(--win-text-1, var(--text-primary));
 }
 
