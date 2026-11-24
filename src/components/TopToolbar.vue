@@ -7,19 +7,19 @@
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
+        width="24"
+        height="24"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        stroke-width="1.75"
+        stroke-width="2"
         stroke-linecap="round"
         stroke-linejoin="round"
-        class="icon icon-tabler icons-tabler-outline icon-tabler-border-corners"
+        class="icon icon-tabler icons-tabler-outline icon-tabler-refresh"
       >
         <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-        <path d="M16 4h2a2 2 0 0 1 2 2v2" />
-        <path d="M20 16v2a2 2 0 0 1 -2 2h-2" />
-        <path d="M8 20h-2a2 2 0 0 1 -2 -2v-2" />
-        <path d="M4 8v-2a2 2 0 0 1 2 -2h2" />
+        <path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" />
+        <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" />
       </svg>
     </button>
     <div class="divider" />
@@ -121,14 +121,14 @@ defineEmits(["manual-select", "exit"]);
 
 .icon {
   display: block;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   flex-shrink: 0;
   color: var(--win-text-1, var(--text-primary));
 }
-.tool-btn.danger:hover .icon {
+/* .tool-btn.danger:hover .icon {
   color: #ff8a8a;
-}
+} */
 
 .divider {
   width: 1px;
