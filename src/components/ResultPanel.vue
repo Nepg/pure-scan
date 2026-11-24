@@ -97,7 +97,7 @@ const isUrl = (text) => /^https?:\/\/.+/i.test(text);
 .result-panel {
   position: absolute;
   width: 440px;
-  max-height: 540px;
+  max-height: 420px;
   display: flex;
   flex-direction: column;
   z-index: 20;
@@ -109,7 +109,6 @@ const isUrl = (text) => /^https?:\/\/.+/i.test(text);
   border: 1px solid var(--flyout-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-flyout);
-
   animation: panel-enter 220ms cubic-bezier(0.2, 0, 0.2, 1);
 }
 

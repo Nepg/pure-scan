@@ -59,11 +59,32 @@ const showSelection = ref(false);
 const isSelecting = ref(false);
 const selectionBox = reactive({ x: 0, y: 0, width: 0, height: 0 });
 const resultList = ref([]);
-const panelPosition = reactive({ x: 0, y: 0 });
 const isDraggingPanel = ref(false);
 const dragOffset = reactive({ x: 0, y: 0 });
 const showSettings = ref(false);
 const autoCloseOnCopy = ref(false);
+
+// ResultPanel 固定宽度，面板底边距离屏幕底部边距
+const PANEL_WIDTH = 440;
+const PANEL_BOTTOM_MARGIN = 28;
+// 面板最大高度 540px（css写死max‑height:540）
+const PANEL_MAX_HEIGHT = 540;
+
+const panelPosition = reactive({
+  x: 0,
+  y: 0,
+});
+
+// 默认位置：水平居中，面板底边距离屏幕底部 PANEL_BOTTOM_MARGIN
+function getBottomCenterPos() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  return {
+    x: (w - PANEL_WIDTH) / 2,
+    // top = 屏幕高度 − 面板最大高度 − 底边边距
+    y: h - PANEL_MAX_HEIGHT - PANEL_BOTTOM_MARGIN,
+  };
+}
 
 let store = null;
 let unlistenScanOpen = null;
@@ -173,6 +194,12 @@ const initScan = async () => {
   resultList.value = [];
   Object.assign(selectionBox, { x: 0, y: 0, width: 0, height: 0 });
   showSelection.value = false;
+
+  // 重置：底部水平居中
+  const pos = getBottomCenterPos();
+  panelPosition.x = pos.x;
+  panelPosition.y = pos.y;
+
   screenImage.value = await invoke("capture_screen");
   overlayRef.value?.focus();
 };
@@ -240,6 +267,10 @@ const panelStyle = computed(() => ({
 
 // -------------- 生命周期 --------------
 onMounted(async () => {
+  const pos = getBottomCenterPos();
+  panelPosition.x = pos.x;
+  panelPosition.y = pos.y;
+
   store = await Store.load("settings.json");
   autoCloseOnCopy.value = (await store.get("autoCloseOnCopy")) || false;
 
