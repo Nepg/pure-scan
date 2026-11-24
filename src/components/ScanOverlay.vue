@@ -72,9 +72,11 @@ let unlistenScanOpen = null;
 let unlistenStore = null;
 
 async function exitScanSession() {
-  screenReady.value = false; // 关键：退出即置空，下次 show 首帧不可见
+  screenReady.value = false;
+  screenImage.value = ""; // 清空截图缓存
   await invoke("hide_scan_window");
 }
+
 const handleExit = async () => {
   await exitScanSession();
 };
@@ -153,8 +155,8 @@ const handleRightClick = (e) => {
   if (isInteractiveTarget(e.target)) return;
   exitScanSession();
 };
-
 const initScan = async () => {
+  console.log("initScan");
   resultList.value = [];
   Object.assign(selectionBox, { x: 0, y: 0, width: 0, height: 0 });
   showSelection.value = false;
@@ -163,31 +165,33 @@ const initScan = async () => {
   panelPosition.x = 0;
   panelPosition.y = 0;
 
-  // 此时遮罩已是 opacity:0，等一帧确保 WebView 完成本次 show 的合成
-  await new Promise((r) => requestAnimationFrame(r));
-
-  try {
-    screenImage.value = await invoke("capture_screen");
-  } catch (err) {
-    console.error("截图失败", err);
-  }
-
+  // ✅关键点：立刻打开遮罩，不要等截图，消除感知延迟
   screenReady.value = true;
+
+  // 后台异步截图，不阻塞UI渲染
+  (async () => {
+    try {
+      screenImage.value = await invoke("capture_screen");
+    } catch (err) {
+      console.error("截图失败", err);
+    }
+  })();
+
   overlayRef.value?.focus();
 };
 
 async function scanSelectionArea() {
+  // 截图还没完成直接返回空，不做识别
   if (!screenImage.value) return [];
+
   const img = new Image();
   img.src = screenImage.value;
   await new Promise((resolve) => (img.onload = resolve));
-
   const x = Math.min(selectionBox.x, selectionBox.x + selectionBox.width);
   const y = Math.min(selectionBox.y, selectionBox.y + selectionBox.height);
   const w = Math.abs(selectionBox.width);
   const h = Math.abs(selectionBox.height);
   if (w < 10 || h < 10) return [];
-
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
