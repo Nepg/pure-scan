@@ -1,5 +1,5 @@
 <template>
-  <div class="setting-layout">
+  <div class="setting-layout" v-if="ready">
     <!-- 左侧导航 -->
     <aside class="sidebar">
       <div
@@ -51,24 +51,31 @@
       </div>
     </main>
   </div>
+  <!-- 没ready的时候整个页面不渲染，空白，避免闪现默认tab -->
 </template>
-
 <script setup>
 import { ref, onMounted, onUnmounted, watch } from "vue";
 import { listen } from "@tauri-apps/api/event";
 import { Store } from "@tauri-apps/plugin-store";
-const activeTab = ref("general");
+
+// 不再写死activeTab="general"！！
+const activeTab = ref(null);
+const ready = ref(false);
 const autoCloseOnCopy = ref(false);
+
 let store = null;
 let unlistenFn = null;
+
 onMounted(async () => {
   unlistenFn = await listen(
     "global:open_tab",
     (e) => {
       activeTab.value = e.payload === "about" ? "about" : "general";
+      ready.value = true; // 收到事件之后，才允许渲染页面
     },
     { target: { kind: "Any" } },
   );
+
   try {
     store = await Store.load("settings.json");
     autoCloseOnCopy.value = (await store.get("autoCloseOnCopy")) || false;
