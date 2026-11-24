@@ -36,7 +36,10 @@ base64 = "0.22"
 tauri-plugin-single-instance = "2"
 
 [profile.release]
+panic = "abort"
 codegen-units = 1
 lto = true
-opt-level = 3
+opt-level = "s"
 strip = true
+incremental = false
+
