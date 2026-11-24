@@ -101,9 +101,20 @@
               <div class="card-text">
                 <div class="card-title">全局快捷键</div>
               </div>
-              <kbd class="kbd">Alt</kbd><span class="kbd-sep">+</span
-              ><kbd class="kbd">S</kbd>
+              <div class="key-row">
+                <kbd>Alt</kbd>
+                <span class="key-plus">+</span>
+                <kbd>S</kbd>
+              </div>
             </div>
+          </div>
+          <div class="card card-static">
+            <div class="card-text">
+              <div class="card-title">作者</div>
+            </div>
+            <a class="link-key" href="https://github.com/Nepg/pure-scan"
+              >Nepg/pure-scan</a
+            >
           </div>
         </template>
       </div>
@@ -463,25 +474,29 @@ onUnmounted(() => {
 }
 
 /* ============ 快捷键 kbd ============ */
-.kbd {
+.key-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+kbd {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+  min-width: 36px;
+  height: 28px;
+  padding: 0 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 26px;
-  height: 24px;
-  padding: 0 7px;
-  font-family: inherit;
-  font-size: 12px;
-  color: var(--win-text-1);
-  background-color: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--win-stroke);
-  border-bottom-width: 2px;
-  border-radius: 4px;
+  background: #333333;
+  border: 1px solid #444;
+  border-radius: 5px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+  color: #fff;
 }
-
-.kbd-sep {
-  font-size: 11px;
-  color: var(--win-text-3);
+.key-plus {
+  color: #aaa;
+  font-size: 14px;
 }
 
 /* ============ 滚动条 ============ */
@@ -500,5 +515,16 @@ onUnmounted(() => {
 .content-pane::-webkit-scrollbar-thumb:hover {
   background-color: rgba(255, 255, 255, 0.22);
   background-clip: content-box;
+}
+
+.link-key {
+  color: #7cd1ff;
+  font-size: 14px;
+  text-decoration: none;
+  transition: 0.12s;
+}
+.link-key:hover {
+  color: #a7e2ff;
+  text-decoration: underline;
 }
 </style>

@@ -57,7 +57,7 @@ const selectionBox = reactive({ x: 0, y: 0, width: 0, height: 0 });
 const resultList = ref([]);
 const autoCloseOnCopy = ref(false);
 
-const PANEL_WIDTH = 440;
+const PANEL_WIDTH = 520;
 const PANEL_BOTTOM_MARGIN = 28;
 
 const isDraggingPanel = ref(false);

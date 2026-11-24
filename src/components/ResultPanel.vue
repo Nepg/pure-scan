@@ -270,12 +270,11 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 <style scoped>
 .result-panel {
   position: absolute;
-  width: 440px;
+  width: 520px;
   display: flex;
   flex-direction: column;
   z-index: 20;
   overflow: hidden;
-
   background: var(--flyout-bg);
   backdrop-filter: blur(var(--flyout-blur));
   -webkit-backdrop-filter: blur(var(--flyout-blur));
@@ -285,7 +284,6 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   animation: panel-enter 200ms cubic-bezier(0.2, 0, 0, 1);
   color: var(--win-text-1, var(--text-primary));
 }
-
 @keyframes panel-enter {
   from {
     opacity: 0;
@@ -302,47 +300,43 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 8px 8px 16px;
+  padding: 10px 12px 10px 18px;
   cursor: move;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   flex-shrink: 0;
-  height: 40px;
+  height: 48px;
 }
-
 .title-group {
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
 }
-
 .panel-title {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--win-text-1, var(--text-primary));
 }
-
 .count-chip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 18px;
-  height: 16px;
+  min-width: 20px;
+  height: 18px;
   padding: 0 5px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--win-text-2, var(--text-secondary));
   background-color: rgba(255, 255, 255, 0.08);
   border-radius: 8px;
   line-height: 1;
 }
-
 .caption-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border: none;
   border-radius: 4px;
   background: transparent;
@@ -354,8 +348,8 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
     color 80ms ease;
 }
 .caption-btn svg {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
 }
 .caption-btn:hover {
   background-color: rgba(255, 255, 255, 0.06);
@@ -370,58 +364,20 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 16px;
+  padding: 10px 18px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   flex-shrink: 0;
-  height: 44px;
-}
-
-.accent-btn {
-  height: 28px;
-  padding: 0 12px;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  color: #000;
-  background-color: var(--win-accent, var(--accent));
-  border: 1px solid transparent;
-  border-bottom-color: rgba(0, 0, 0, 0.15);
-  border-radius: 4px;
-  cursor: default;
-  outline: none;
-  transition:
-    background-color 80ms ease,
-    opacity 80ms ease;
-}
-.accent-btn:hover {
-  background-color: #7ad7ff;
-}
-.accent-btn:active {
-  background-color: #4fbce8;
-}
-.accent-btn:disabled {
-  opacity: 0.35;
-  cursor: default;
-  pointer-events: none;
-}
-.panel-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  flex-shrink: 0;
-  height: 44px;
+  height: 52px;
 }
 .action-btn-group {
   display: flex;
-  gap: 8px;
+  gap: 10px;
 }
 .accent-btn {
-  height: 28px;
-  padding: 0 12px;
+  height: 34px;
+  padding: 0 14px;
   font-family: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: #000;
   background-color: var(--win-accent, var(--accent));
@@ -446,10 +402,10 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   pointer-events: none;
 }
 .danger-btn {
-  height: 28px;
-  padding: 0 12px;
+  height: 34px;
+  padding: 0 14px;
   font-family: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: #fff;
   background-color: #c43838;
@@ -483,7 +439,6 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   cursor: default;
   outline: none;
 }
-
 .checkbox input {
   position: absolute;
   inset: 0;
@@ -491,11 +446,10 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   opacity: 0;
   cursor: inherit;
 }
-
 .checkbox-box {
   position: relative;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   border-radius: 4px;
   border: 1px solid rgba(255, 255, 255, 0.54);
   background-color: rgba(0, 0, 0, 0.28);
@@ -508,17 +462,15 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
     border-color 80ms ease,
     transform 80ms ease;
 }
-
 .checkbox-mark {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   opacity: 0;
   transform: scale(0.8);
   transition:
     opacity 80ms ease,
     transform 80ms ease;
 }
-
 .checkbox-dash {
   position: absolute;
   width: 8px;
@@ -527,7 +479,6 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   background-color: #000;
   opacity: 0;
 }
-
 .checkbox:hover .checkbox-box {
   background-color: rgba(255, 255, 255, 0.06);
 }
@@ -535,33 +486,27 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 .checkbox:hover input:indeterminate + .checkbox-box {
   background-color: #7ad7ff;
 }
-
 .checkbox input:checked + .checkbox-box,
 .checkbox input:indeterminate + .checkbox-box {
   background-color: var(--win-accent, var(--accent));
   border-color: transparent;
 }
-
 .checkbox input:checked + .checkbox-box .checkbox-mark {
   opacity: 1;
   transform: scale(1);
 }
-
 .checkbox input:indeterminate + .checkbox-box .checkbox-dash {
   opacity: 1;
 }
-
 .checkbox input:active + .checkbox-box {
   transform: scale(0.92);
 }
-
 .checkbox input:focus-visible + .checkbox-box {
   outline: 2px solid var(--win-text-1, #fff);
   outline-offset: 2px;
 }
-
 .checkbox-label {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--win-text-1, var(--text-primary));
 }
 
@@ -573,27 +518,24 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   padding: 4px 0;
   scrollbar-gutter: stable;
 }
-
 .result-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 16px;
-  min-height: 44px;
+  gap: 12px;
+  padding: 12px 18px;
+  min-height: 52px;
   transition: background-color 80ms ease;
 }
 .result-item:hover {
   background-color: rgba(255, 255, 255, 0.04);
 }
-
 .item-check {
   flex-shrink: 0;
 }
-
 .item-text {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 20px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -603,7 +545,6 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 .item-is-url .item-text {
   color: #7cd1ff;
 }
-
 .item-actions {
   display: flex;
   gap: 2px;
@@ -615,8 +556,8 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   padding: 0;
   border: none;
   border-radius: 4px;
@@ -629,8 +570,8 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
     color 80ms ease;
 }
 .icon-btn svg {
-  width: 15px;
-  height: 15px;
+  width: 17px;
+  height: 17px;
 }
 .icon-btn:hover {
   background-color: rgba(255, 255, 255, 0.08);
