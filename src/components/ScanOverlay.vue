@@ -135,13 +135,12 @@ const handleMouseMove = (e) => {
   if (isDraggingPanel.value) {
     const panelEl = document.querySelector(".result-panel");
     if (!panelEl) return;
-    const rect = panelEl.getBoundingClientRect();
-    const maxX = Math.max(0, window.innerWidth - rect.width);
-    const maxY = Math.max(0, window.innerHeight - rect.height);
-    panelPosition.x = clamp(e.clientX - dragOffset.x, 0, maxX);
-    panelPosition.y = clamp(e.clientY - dragOffset.y, 0, maxY);
+    // 完全不做边界限制，直接赋值，允许拖出屏幕
+    panelPosition.x = e.clientX - dragOffset.x;
+    panelPosition.y = e.clientY - dragOffset.y;
     return;
   }
+
   if (!isSelecting.value) return;
   selectionBox.width = e.clientX - selectionBox.x;
   selectionBox.height = e.clientY - selectionBox.y;

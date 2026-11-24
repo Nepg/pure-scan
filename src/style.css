@@ -13,11 +13,15 @@ body {
 
 :root {
   /* —— 遮罩 / 悬浮面板（扫码页继续用，不动） —— */
-  --mask-bg: rgba(0, 0, 0, 0.58);
-  --flyout-bg: rgba(30, 30, 32, 0.72);
-  --flyout-bg-hover: rgba(44, 44, 48, 0.78);
+  --mask-bg: rgba(0, 0, 0, 0.62); /* 遮罩也稍微加高一点alpha，打包不会太透 */
+
+  /* 重点：打包Windows下backdrop‑filter会失效，提高底色alpha兜底 */
+  /* dev有blur：rgba(30,30,32,0.72)；打包无blur兜底：0.86 */
+  --flyout-bg: rgba(30, 30, 32, 0.86);
+
+  --flyout-bg-hover: rgba(44, 44, 48, 0.88);
   --flyout-blur: 22px;
-  --flyout-border: rgba(255, 255, 255, 0.1);
+  --flyout-border: rgba(255, 255, 255, 0.11);
 
   --text-primary: #ffffff;
   --text-secondary: rgba(255, 255, 255, 0.68);
@@ -25,31 +29,28 @@ body {
   --accent: #0084ff;
   --danger: #ff4545;
   --success: #36d399;
-
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
-
   --shadow-flyout:
-    0 10px 40px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.35);
-  --shadow-soft: 0 4px 14px rgba(0, 0, 0, 0.4);
-
-  --transition-fast: 120ms ease-out;
-  --transition-normal: 200ms ease-out;
+    0 10px 40px rgba(0, 0, 0, 0.7), 0 2px 8px rgba(0, 0, 0, 0.4); /* 阴影也加深一点兜底 */
+  --shadow-soft: 0 4px 14px rgba(0, 0, 0, 0.45);
+  --transition-fast: 120ms ease‑out;
+  --transition-normal: 200ms ease‑out;
 
   /* —— WinUI3 深色主题令牌 —— */
-  --win-bg: #202020; /* SolidBackgroundColor */
-  --win-bg-nav: #1c1c1c; /* 侧栏稍深 */
-  --win-card: rgba(255, 255, 255, 0.051); /* CardBackgroundFill */
-  --win-card-hover: rgba(255, 255, 255, 0.07);
-  --win-stroke: rgba(255, 255, 255, 0.083); /* CardStroke */
-  --win-subtle-hover: rgba(255, 255, 255, 0.06);
-  --win-subtle-pressed: rgba(255, 255, 255, 0.04);
-  --win-accent: #60cdff; /* 深色主题浅色 accent */
-  --win-text-1: #ffffff;
-  --win-text-2: rgba(255, 255, 255, 0.702);
-  --win-text-3: rgba(255, 255, 255, 0.451);
-  --win-text-disabled: rgba(255, 255, 255, 0.363);
+  --win-bg: #202020;
+  --win-bg‑nav: #1c1c1c;
+  --win-card: rgba(255, 255, 255, 0.051);
+  --win-card‑hover: rgba(255, 255, 255, 0.07);
+  --win‑stroke: rgba(255, 255, 255, 0.083);
+  --win‑subtle‑hover: rgba(255, 255, 255, 0.06);
+  --win‑subtle‑pressed: rgba(255, 255, 255, 0.04);
+  --win‑accent: #60cdff;
+  --win‑text‑1: #ffffff;
+  --win‑text‑2: rgba(255, 255, 255, 0.702);
+  --win‑text‑3: rgba(255, 255, 255, 0.451);
+  --win‑text‑disabled: rgba(255, 255, 255, 0.363);
 }
 
 *,
