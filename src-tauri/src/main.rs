@@ -28,7 +28,7 @@ struct RustLocale {
 }
 
 #[cfg(feature = "lang-zh")]
-static RAW_LOCALE: &str = include_str!("./locales/zh.json");
+static RAW_LOCALE: &str = include_str!("./locales/zh-CN.json");
 
 #[cfg(feature = "lang-en")]
 static RAW_LOCALE: &str = include_str!("./locales/en.json");
