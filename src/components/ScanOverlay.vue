@@ -76,6 +76,16 @@ let unlistenScanOpen = null;
 let unlistenStore = null;
 
 async function exitScanSession() {
+  // 清除toast相关，防止后台倒计时乱弹
+  clearTimeout(toastTimer);
+  toastMsg.value = "";
+  toastStyle.value = {};
+
+  // 重置框选交互状态，防止下一次打开框选异常
+  isSelecting.value = false;
+  showSelection.value = false;
+  Object.assign(selectionBox, { x: 0, y: 0, width: 0, height: 0 });
+
   screenReady.value = false;
   screenImage.value = ""; // 清空截图缓存
   await invoke("hide_scan_window");
