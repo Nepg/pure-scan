@@ -79,6 +79,7 @@
         :class="{
           'item-is-url': !item.isHint && isUrl(item.text),
           'item-hint': item.isHint,
+          'item-flash-repeat': item._flashRepeat,
         }"
       >
         <label class="checkbox item-check" v-if="!item.isHint">
@@ -399,7 +400,7 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 }
 .accent-btn {
   height: 34px;
-  padding: 0 14px;
+  padding: 0 16px;
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -537,7 +538,6 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 4px 0;
   scrollbar-gutter: stable;
 }
 .result-item {
@@ -574,6 +574,29 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 .item-hint .item-text {
   color: #999;
   font-style: italic;
+}
+/* 重复识别闪烁高亮 */
+/* 重复识别闪烁高亮，使用系统accent蓝色，适配Fluent深色 */
+.item-flash-repeat {
+  animation: flashRepeat 2000ms ease-out;
+}
+
+@keyframes flashRepeat {
+  0% {
+    background-color: color-mix(in srgb, var(--win-accent) 30%, transparent);
+  }
+  25% {
+    background-color: color-mix(in srgb, var(--win-accent) 12%, transparent);
+  }
+  50% {
+    background-color: color-mix(in srgb, var(--win-accent) 24%, transparent);
+  }
+  75% {
+    background-color: color-mix(in srgb, var(--win-accent) 8%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
 }
 
 .item-actions {

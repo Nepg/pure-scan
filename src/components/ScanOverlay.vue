@@ -170,12 +170,21 @@ async function handleMouseUp() {
     const scanRet = await scanSelectionArea();
     if (scanRet.success && scanRet.dataList.length > 0) {
       for (const newText of scanRet.dataList) {
-        const existed = resultList.value.some((item) => item.text === newText);
-        if (!existed) {
+        // 查找重复项下标
+        const existIndex = resultList.value.findIndex(
+          (item) => item.text === newText,
+        );
+        if (existIndex === -1) {
+          // 全新条目
           resultList.value.push({ text: newText, isHint: false });
         } else {
-          // 重复识别
+          // 发现重复：toast提示 + 列表对应条目闪烁高亮
           showToast("已重复识别", selX, selY, selW, selH);
+          const existItem = resultList.value[existIndex];
+          existItem._flashRepeat = true;
+          setTimeout(() => {
+            existItem._flashRepeat = false;
+          }, 2000);
         }
       }
     } else {
@@ -245,17 +254,14 @@ const handleRightClick = (e) => {
 const initScan = async () => {
   console.log("initScan");
   resultList.value = [];
+  // 旧：resultList.value = [] 已经清空数组，所以不需要遍历清除，这里保留原样即可
   Object.assign(selectionBox, { x: 0, y: 0, width: 0, height: 0 });
   showSelection.value = false;
   isPanelDetached.value = false;
   isDraggingPanel.value = false;
   panelPosition.x = 0;
   panelPosition.y = 0;
-
-  // ✅关键点：立刻打开遮罩，不要等截图，消除感知延迟
   screenReady.value = true;
-
-  // 后台异步截图，不阻塞UI渲染
   (async () => {
     try {
       screenImage.value = await invoke("capture_screen");
@@ -263,7 +269,6 @@ const initScan = async () => {
       console.error("截图失败", err);
     }
   })();
-
   overlayRef.value?.focus();
 };
 
