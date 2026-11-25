@@ -2,6 +2,9 @@
 
 use std::io::Cursor;
 
+use serde::Deserialize;
+use std::sync::OnceLock;
+
 use base64::{Engine as _, engine::general_purpose};
 use image::ImageFormat;
 use xcap::Monitor;
@@ -15,7 +18,28 @@ use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_store::StoreExt;
 
 // ==================== 命令 ====================
+#[derive(Debug, Deserialize)]
+struct RustLocale {
+    pub tray_settings: String,
+    pub tray_quit: String,
+    pub notify_start_title: String,
+    pub notify_start_body: String,
+}
 
+#[cfg(feature = "lang-zh")]
+static RAW_LOCALE: &str = include_str!("./locales/zh.json");
+
+#[cfg(feature = "lang-en")]
+static RAW_LOCALE: &str = include_str!("./locales/en.json");
+
+static RUST_LOCALE: OnceLock<RustLocale> = OnceLock::new();
+
+fn get_locale() -> &'static RustLocale {
+    RUST_LOCALE.get_or_init(|| {
+        serde_json::from_str(RAW_LOCALE)
+            .expect("Rust locale json parse failed, check json file syntax")
+    })
+}
 /// 截取主屏幕，返回 base64 格式图片
 #[tauri::command]
 fn capture_screen() -> Result<String, String> {
@@ -187,8 +211,10 @@ fn open_setting(app: &tauri::AppHandle, _tab: &str) {
 // ==================== 托盘 / 通知 ====================
 
 fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
-    let settings_item = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
-    let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+    let loc = get_locale();
+    // ↓↓↓ 这里把硬编码字符串替换成loc里面的字段
+    let settings_item = MenuItem::with_id(app, "settings", &loc.tray_settings, true, None::<&str>)?;
+    let quit_item = MenuItem::with_id(app, "quit", &loc.tray_quit, true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&settings_item, &quit_item])?;
 
     TrayIconBuilder::new()
@@ -213,11 +239,12 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
 }
 
 fn notify_started(app: &tauri::App) {
+    let loc = get_locale();
     let _ = app
         .notification()
         .builder()
-        .title("Pure Scan started")
-        .body("Use global hotkey to start scanning, right-click tray icon for menu.")
+        .title(&loc.notify_start_title)
+        .body(&loc.notify_start_body)
         .show();
 }
 
