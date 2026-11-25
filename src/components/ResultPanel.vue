@@ -458,7 +458,7 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   height: 14px;
 }
 .caption-btn:hover {
-  background-color: rgba(255, 255, 255, 0.06);
+  background-color: rgba(255, 69, 69, 0.22);
   color: var(--win-text-1, var(--text-primary));
 }
 .caption-btn:active {
