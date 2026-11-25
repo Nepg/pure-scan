@@ -59,14 +59,20 @@
           :disabled="effectiveSelectedCount === 0"
           @click="copySelected"
         >
-          {{ copySelectedText }}
+          <span>{{ copySelectedText }}</span>
+          <span class="btn-sizer" aria-hidden="true"
+            >{{ t("btnCopySelected") }} (999)</span
+          >
         </button>
         <button
           class="danger-btn"
           :disabled="selectedCount === 0"
           @click="handleDeleteSelected"
         >
-          {{ deleteSelectedText }}
+          <span>{{ deleteSelectedText }}</span>
+          <span class="btn-sizer" aria-hidden="true"
+            >{{ t("btnDeleteSelected") }} (999)</span
+          >
         </button>
       </div>
     </div>
@@ -399,8 +405,10 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   gap: 10px;
 }
 .accent-btn {
+  display: inline-grid;
+  place-items: center;
   height: 34px;
-  padding: 0 16px;
+  padding: 0 10px;
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -427,8 +435,10 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 }
 
 .danger-btn {
+  display: inline-grid;
+  place-items: center;
   height: 34px;
-  padding: 0 14px;
+  padding: 0 10px;
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -453,7 +463,17 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   opacity: 0.35;
   pointer-events: none;
 }
+.accent-btn > span,
+.danger-btn > span {
+  grid-area: 1 / 1; /* 全部叠在第一格 */
+  white-space: nowrap;
+}
 
+.btn-sizer {
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
 .checkbox {
   display: inline-flex;
   align-items: center;
@@ -538,7 +558,7 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-gutter: stable;
+  /* scrollbar-gutter: stable; */
 }
 .result-item {
   display: flex;
@@ -608,8 +628,8 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   border: none;
   border-radius: 4px;

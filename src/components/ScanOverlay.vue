@@ -152,33 +152,37 @@ function showToast(msg, x, y, w, h) {
   }, 2000);
 }
 
+const MAX_RESULT_COUNT = 100;
+
 async function handleMouseUp() {
   if (!isSelecting.value) return;
 
   isSelecting.value = false;
 
-  // 捕获本次选区坐标，用于toast
   const selX = Math.min(selectionBox.x, selectionBox.x + selectionBox.width);
   const selY = Math.min(selectionBox.y, selectionBox.y + selectionBox.height);
   const selW = Math.abs(selectionBox.width);
   const selH = Math.abs(selectionBox.height);
 
-  // 松开鼠标立刻隐藏选区框线
   showSelection.value = false;
 
   try {
     const scanRet = await scanSelectionArea();
     if (scanRet.success && scanRet.dataList.length > 0) {
       for (const newText of scanRet.dataList) {
-        // 查找重复项下标
         const existIndex = resultList.value.findIndex(
           (item) => item.text === newText,
         );
         if (existIndex === -1) {
-          // 全新条目
+          // ✅ 先判断总数上限
+          if (resultList.value.length >= MAX_RESULT_COUNT) {
+            showToast("结果数量已达上限(100条)", selX, selY, selW, selH);
+            continue;
+          }
+          // 没重复、没超限，正常加入
           resultList.value.push({ text: newText, isHint: false });
         } else {
-          // 发现重复：toast提示 + 列表对应条目闪烁高亮
+          // 重复，闪烁高亮
           showToast("已重复识别", selX, selY, selW, selH);
           const existItem = resultList.value[existIndex];
           existItem._flashRepeat = true;
@@ -188,7 +192,6 @@ async function handleMouseUp() {
         }
       }
     } else {
-      // 识别失败
       showToast(scanRet.message ?? "未识别到二维码", selX, selY, selW, selH);
     }
   } catch (err) {
