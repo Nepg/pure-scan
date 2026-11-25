@@ -34,6 +34,10 @@
       @delete-selected="handleDeleteSelected"
       @drag-start="handlePanelDragStart"
     />
+    <!-- Toast 瞬时提示 -->
+    <div v-if="toastMsg" class="scan-toast" :style="toastStyle">
+      {{ toastMsg }}
+    </div>
   </div>
 </template>
 
@@ -81,15 +85,21 @@ const handleExit = async () => {
   await exitScanSession();
 };
 
-async function handleCopy(text) {
-  await writeText(text);
-  if (autoCloseOnCopy.value && resultList.value.length === 1) {
+async function handleCopy(itemObj) {
+  // 提示项禁止复制
+  if (itemObj.isHint) return;
+  await writeText(itemObj.text);
+  if (
+    autoCloseOnCopy.value &&
+    resultList.value.filter((i) => !i.isHint).length === 1
+  ) {
     await exitScanSession();
   }
 }
 
-const handleOpenUrl = async (rawText) => {
-  const url = rawText.trim();
+const handleOpenUrl = async (itemObj) => {
+  if (itemObj.isHint) return;
+  const url = itemObj.text.trim();
   if (!url.startsWith("http://") && !url.startsWith("https://")) return;
   try {
     await openUrl(url);
@@ -118,17 +128,95 @@ function handleMouseDown(e) {
   selectionBox.height = 0;
 }
 
+// toast相关
+const toastMsg = ref("");
+const toastStyle = ref({});
+let toastTimer = null;
+
+/**
+ * 在选区中心弹出toast；新toast出现会直接销毁旧的
+ */
+function showToast(msg, x, y, w, h) {
+  // 重点：新提示到来，立刻干掉上一个toast，不要让旧DOM瞬移
+  clearTimeout(toastTimer);
+
+  toastMsg.value = msg;
+  toastStyle.value = {
+    left: `${x + w / 2}px`,
+    top: `${y + h / 2}px`,
+    transform: "translate(-50%, -50%)",
+  };
+
+  toastTimer = setTimeout(() => {
+    toastMsg.value = "";
+  }, 2000);
+}
+
 async function handleMouseUp() {
   if (!isSelecting.value) return;
+
   isSelecting.value = false;
+
+  // 捕获本次选区坐标，用于toast
+  const selX = Math.min(selectionBox.x, selectionBox.x + selectionBox.width);
+  const selY = Math.min(selectionBox.y, selectionBox.y + selectionBox.height);
+  const selW = Math.abs(selectionBox.width);
+  const selH = Math.abs(selectionBox.height);
+
+  // 松开鼠标立刻隐藏选区框线
   showSelection.value = false;
 
   try {
-    const results = await scanSelectionArea();
-    if (results.length > 0) resultList.value.push(...results);
+    const scanRet = await scanSelectionArea();
+    if (scanRet.success && scanRet.dataList.length > 0) {
+      for (const newText of scanRet.dataList) {
+        const existed = resultList.value.some((item) => item.text === newText);
+        if (!existed) {
+          resultList.value.push({ text: newText, isHint: false });
+        } else {
+          // 重复识别
+          showToast("已重复识别", selX, selY, selW, selH);
+        }
+      }
+    } else {
+      // 识别失败
+      showToast(scanRet.message ?? "未识别到二维码", selX, selY, selW, selH);
+    }
   } catch (err) {
     console.error("识别出错", err);
+    showToast("识别发生异常", selX, selY, selW, selH);
   }
+}
+
+async function scanSelectionArea() {
+  // 截图还没完成直接返回空，不做识别
+  if (!screenImage.value) {
+    return {
+      success: false,
+      dataList: [],
+      message: "屏幕截图尚未就绪",
+    };
+  }
+  const img = new Image();
+  img.src = screenImage.value;
+  await new Promise((resolve) => (img.onload = resolve));
+  const x = Math.min(selectionBox.x, selectionBox.x + selectionBox.width);
+  const y = Math.min(selectionBox.y, selectionBox.y + selectionBox.height);
+  const w = Math.abs(selectionBox.width);
+  const h = Math.abs(selectionBox.height);
+  if (w < 10 || h < 10) {
+    return {
+      success: false,
+      dataList: [],
+      message: "选区过小，请扩大框选区域",
+    };
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  canvas.getContext("2d").drawImage(img, x, y, w, h, 0, 0, w, h);
+  // 现在 scanImageFromCanvas 返回对象
+  return scanImageFromCanvas(canvas);
 }
 
 const handleMouseMove = (e) => {
@@ -179,29 +267,11 @@ const initScan = async () => {
   overlayRef.value?.focus();
 };
 
-async function scanSelectionArea() {
-  // 截图还没完成直接返回空，不做识别
-  if (!screenImage.value) return [];
-
-  const img = new Image();
-  img.src = screenImage.value;
-  await new Promise((resolve) => (img.onload = resolve));
-  const x = Math.min(selectionBox.x, selectionBox.x + selectionBox.width);
-  const y = Math.min(selectionBox.y, selectionBox.y + selectionBox.height);
-  const w = Math.abs(selectionBox.width);
-  const h = Math.abs(selectionBox.height);
-  if (w < 10 || h < 10) return [];
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  canvas.getContext("2d").drawImage(img, x, y, w, h, 0, 0, w, h);
-  return scanImageFromCanvas(canvas);
-}
-
 const resetSelection = () => {
   resultList.value = [];
   Object.assign(selectionBox, { width: 0, height: 0 });
 };
+
 /** 删除多条选中结果 */
 const handleDeleteSelected = (indexArr) => {
   // 降序排序，先删大下标，防止数组下标偏移
@@ -351,5 +421,27 @@ onUnmounted(() => {
     0 0 12px rgba(96, 205, 255, 0.25);
   z-index: 2;
   pointer-events: none;
+}
+.scan-toast {
+  position: absolute;
+  padding: 8px 14px;
+  background: rgba(0, 0, 0, 0.85);
+  color: #fff;
+  border-radius: 6px;
+  font-size: 13px;
+  pointer-events: none;
+  z-index: 50;
+  white-space: nowrap;
+  animation: toast‑in 160ms ease;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -40%);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
 }
 </style>

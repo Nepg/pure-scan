@@ -56,7 +56,7 @@
       <div class="action-btn-group">
         <button
           class="accent-btn"
-          :disabled="selectedCount === 0"
+          :disabled="effectiveSelectedCount === 0"
           @click="copySelected"
         >
           {{ copySelectedText }}
@@ -76,9 +76,12 @@
         v-for="(item, index) in results"
         :key="index"
         class="result-item"
-        :class="{ 'item-is-url': isUrl(item) }"
+        :class="{
+          'item-is-url': !item.isHint && isUrl(item.text),
+          'item-hint': item.isHint,
+        }"
       >
-        <label class="checkbox item-check">
+        <label class="checkbox item-check" v-if="!item.isHint">
           <input type="checkbox" v-model="selectedIndexes" :value="index" />
           <span class="checkbox-box">
             <svg class="checkbox-mark" viewBox="0 0 16 16" aria-hidden="true">
@@ -93,9 +96,13 @@
             </svg>
           </span>
         </label>
-        <span class="item-text" :title="item">{{ item }}</span>
+        <div v-else class="item-check placeholder-check"></div>
+
+        <span class="item-text" :title="item.text">{{ item.text }}</span>
+
         <div class="item-actions">
           <button
+            v-if="!item.isHint"
             class="icon-btn"
             :title="t('tooltipCopy')"
             @click="$emit('copy', item)"
@@ -122,7 +129,7 @@
             </svg>
           </button>
           <button
-            v-if="isUrl(item)"
+            v-if="!item.isHint && isUrl(item.text)"
             class="icon-btn accent"
             :title="t('tooltipOpenBrowser')"
             @click="$emit('open', item)"
@@ -177,7 +184,6 @@
     </div>
   </div>
 </template>
-
 <script setup>
 import { ref, computed, watch, onMounted, nextTick } from "vue";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
@@ -193,21 +199,33 @@ const emit = defineEmits([
 ]);
 const selectedIndexes = ref([]);
 const selectedCount = computed(() => selectedIndexes.value.length);
-const isAllSelected = computed(
-  () =>
-    props.results.length > 0 &&
-    selectedIndexes.value.length === props.results.length,
-);
-const isPartiallySelected = computed(
-  () =>
-    selectedIndexes.value.length > 0 &&
-    selectedIndexes.value.length < props.results.length,
+// 有效选中：过滤掉hint提示条目
+const effectiveSelectedItems = computed(() => {
+  return selectedIndexes.value
+    .map((i) => props.results[i])
+    .filter((it) => !it.isHint);
+});
+const effectiveSelectedCount = computed(
+  () => effectiveSelectedItems.value.length,
 );
 
-// ✅缺失的两个计算属性
+const isAllSelected = computed(() => {
+  const realItems = props.results.filter((it) => !it.isHint);
+  return (
+    realItems.length > 0 && selectedIndexes.value.length === realItems.length
+  );
+});
+const isPartiallySelected = computed(() => {
+  const realItems = props.results.filter((it) => !it.isHint);
+  return (
+    selectedIndexes.value.length > 0 &&
+    selectedIndexes.value.length < realItems.length
+  );
+});
+
 const copySelectedText = computed(() => {
-  return selectedCount.value > 0
-    ? `${t("btnCopySelected")} (${selectedCount.value})`
+  return effectiveSelectedCount.value > 0
+    ? `${t("btnCopySelected")} (${effectiveSelectedCount.value})`
     : t("btnCopySelected");
 });
 const deleteSelectedText = computed(() => {
@@ -217,26 +235,37 @@ const deleteSelectedText = computed(() => {
 });
 
 const toggleSelectAll = () => {
-  selectedIndexes.value = isAllSelected.value
-    ? []
-    : props.results.map((_, i) => i);
+  if (isAllSelected.value) {
+    selectedIndexes.value = [];
+  } else {
+    // 只勾选非hint条目
+    selectedIndexes.value = props.results
+      .map((_, i) => i)
+      .filter((idx) => !props.results[idx].isHint);
+  }
 };
+
 const copySelected = async () => {
-  const text = selectedIndexes.value.map((i) => props.results[i]).join("\n");
-  await writeText(text);
+  const textLines = effectiveSelectedItems.value.map((it) => it.text);
+  await writeText(textLines.join("\n"));
 };
+
 const handleDeleteSelected = () => {
   emit("delete-selected", [...selectedIndexes.value]);
   selectedIndexes.value = [];
 };
-const isUrl = (text) => /^https?:\/\/.+/i.test(text);
+
+const isUrl = (str) => /^https?:\/\/.+/i.test(str ?? "");
 
 watch(
   () => props.results.length,
   (len) => {
-    selectedIndexes.value = selectedIndexes.value.filter((i) => i < len);
+    selectedIndexes.value = selectedIndexes.value.filter(
+      (i) => i < len && !props.results[i].isHint,
+    );
   },
 );
+
 const MAX_VISIBLE_ITEMS = 7;
 const panelRef = ref(null);
 const measuredMaxHeight = ref(null);
@@ -265,7 +294,6 @@ const measureMaxHeight = () => {
 onMounted(measureMaxHeight);
 watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 </script>
-
 <style scoped>
 .result-panel {
   position: absolute;
@@ -293,8 +321,6 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
     transform: scale(1);
   }
 }
-
-/* ============ 标题栏 ============ */
 .panel-header {
   display: flex;
   align-items: center;
@@ -358,7 +384,6 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   background-color: rgba(255, 255, 255, 0.04);
 }
 
-/* ============ 操作条 ============ */
 .panel-actions {
   display: flex;
   align-items: center;
@@ -397,9 +422,9 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 }
 .accent-btn:disabled {
   opacity: 0.35;
-  cursor: default;
   pointer-events: none;
 }
+
 .danger-btn {
   height: 34px;
   padding: 0 14px;
@@ -425,11 +450,9 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 }
 .danger-btn:disabled {
   opacity: 0.35;
-  cursor: default;
   pointer-events: none;
 }
 
-/* ============ WinUI3 CheckBox ============ */
 .checkbox {
   display: inline-flex;
   align-items: center;
@@ -510,7 +533,6 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   color: var(--win-text-1, var(--text-primary));
 }
 
-/* ============ 结果列表 ============ */
 .result-list {
   flex: 1;
   min-height: 0;
@@ -532,6 +554,10 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 .item-check {
   flex-shrink: 0;
 }
+.placeholder-check {
+  width: 22px;
+  flex-shrink: 0;
+}
 .item-text {
   flex: 1;
   min-width: 0;
@@ -545,13 +571,16 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 .item-is-url .item-text {
   color: #7cd1ff;
 }
+.item-hint .item-text {
+  color: #999;
+  font-style: italic;
+}
+
 .item-actions {
   display: flex;
   gap: 2px;
   flex-shrink: 0;
 }
-
-/* WinUI3 图标按钮 */
 .icon-btn {
   display: inline-flex;
   align-items: center;
@@ -593,7 +622,6 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   color: #ff8a8a;
 }
 
-/* ============ 滚动条 ============ */
 .result-list::-webkit-scrollbar {
   width: 12px;
 }
