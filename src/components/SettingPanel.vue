@@ -44,7 +44,7 @@
     <div class="setting-footer">
       <span>version 0.1.0</span>
       <span class="dot">·</span>
-      <span>GitHub: Nepg/pure‑scan</span>
+      <span>GitHub: Nepg/pure-scan</span>
     </div>
   </div>
 </template>
@@ -58,29 +58,29 @@ import { t } from "../locales/index.js";
 let store = null;
 let unlistenKey = null;
 
-// 原有设置
+// 设置项：复制后自动关闭扫码窗口
 const autoCloseOnCopy = ref(false);
 
-// 新增：快捷键设置
-const currentHotkey = ref("Alt+S");
-const isRecording = ref(false);
-const recordHint = ref(""); // 新增：录制状态提示
+// 快捷键配置
+const currentHotkey = ref("Alt+S"); // 当前生效全局热键，默认 Alt+S
+const isRecording = ref(false); // 是否处于快捷键录制模式
+const showModifierHint = ref(false); // 缺少修饰键提示弹窗
 
 onMounted(async () => {
   store = await Store.load("settings.json");
   autoCloseOnCopy.value = !!(await store.get("autoCloseOnCopy"));
-
-  // 读取保存的热键
+  // 读取本地保存的全局热键，无配置使用默认值
   const savedHotkey = await store.get("global_shortcut");
   if (savedHotkey) {
     currentHotkey.value = savedHotkey;
   }
-
+  // 监听store外部变更，同步UI状态
   unlistenKey = await store.onKeyChange("autoCloseOnCopy", (newVal) => {
     autoCloseOnCopy.value = !!newVal;
   });
 });
 
+// autoCloseOnCopy双向持久化：UI变更写入store磁盘
 watch(autoCloseOnCopy, async (val) => {
   if (!store) return;
   await store.set("autoCloseOnCopy", val);
@@ -88,24 +88,31 @@ watch(autoCloseOnCopy, async (val) => {
 });
 
 // —— 快捷键捕获逻辑 ——
-
+/**
+ * 进入快捷键录制模式
+ * 临时注销当前全局热键，避免录制按键时触发扫码
+ */
 const startRecording = async () => {
   isRecording.value = true;
-  // 进入录制模式，临时取消全局热键，防止按键触发扫码
   await invoke("temp_unregister_hotkey", { hotkey: currentHotkey.value });
 };
 
+/**
+ * 退出快捷键录制模式
+ * 恢复当前保存的全局热键
+ */
 const stopRecording = async () => {
   isRecording.value = false;
   showModifierHint.value = false;
-  // 退出录制，恢复热键
   await invoke("restore_hotkey", { hotkey: currentHotkey.value });
 };
 
-const showModifierHint = ref(false);
-
+/**
+ * 录制模式下键盘按下回调
+ * 规则：必须包含 Ctrl/Alt/Shift/Super 修饰键；ESC 取消录制
+ */
 const handleKeyDown = async (e) => {
-  // 1. 忽略单独按下的修饰键
+  // 忽略单独按下修饰键（Ctrl/Alt/Shift等）
   if (["Control", "Alt", "Shift", "Meta"].includes(e.key)) return;
 
   const keys = [];
@@ -117,14 +124,14 @@ const handleKeyDown = async (e) => {
   let mainKey = e.key.toUpperCase();
   if (mainKey === " ") mainKey = "Space";
 
-  // ESC 取消录入，退出录制并恢复热键
+  // ESC：直接取消录制，恢复旧热键
   if (mainKey === "ESCAPE") {
     await stopRecording();
     e.target.blur();
     return;
   }
 
-  // 没有修饰键，展示提示浮层
+  // 未按任何修饰键，弹出提示，1.5s自动消失
   if (keys.length === 0) {
     showModifierHint.value = true;
     setTimeout(() => {
@@ -137,11 +144,12 @@ const handleKeyDown = async (e) => {
   const combo = keys.join("+");
 
   try {
+    // 调用后端更新热键：注销旧、注册新
     await invoke("update_global_shortcut", {
       oldShortcut: currentHotkey.value,
       newShortcut: combo,
     });
-    // 更新内存与存储
+    // 更新前端状态 + 持久化到本地设置
     currentHotkey.value = combo;
     if (store) {
       await store.set("global_shortcut", combo);
@@ -149,17 +157,18 @@ const handleKeyDown = async (e) => {
     }
     isRecording.value = false;
     showModifierHint.value = false;
-    // 保存成功，恢复**新的**全局热键
+    // 恢复刚设置完成的新热键
     await invoke("restore_hotkey", { hotkey: currentHotkey.value });
     e.target.blur();
   } catch (error) {
     alert(`设置快捷键失败：${error}`);
-    // 失败：退出录制，恢复原来旧热键
+    // 设置失败：退出录制，还原旧热键
     await stopRecording();
     e.target.blur();
   }
 };
 
+// 组件卸载：销毁store监听回调，防止内存泄漏
 onUnmounted(async () => {
   if (unlistenKey) unlistenKey();
 });
@@ -168,7 +177,6 @@ onUnmounted(async () => {
 <style scoped>
 .settings-wrap {
   width: 100%;
-  /* 减小页面外边距，对齐ResultPanel，不再四周大留白 */
   padding: 20px 20px;
   box-sizing: border-box;
   color: var(--win-text-1);
@@ -184,7 +192,6 @@ onUnmounted(async () => {
 
 .settings-header h1 {
   margin: 0 0 4px;
-  /* 降低标题字号，和ResultPanel面板标题体量统一，原来28太大 */
   font-size: 22px;
   font-weight: 600;
   line-height: 1.3;
@@ -202,7 +209,6 @@ onUnmounted(async () => {
   background: var(--win-card);
   border: 1px solid var(--win-stroke);
   border-radius: 8px;
-  /* 增加柔和阴影，和ResultPanel卡片质感对齐，不再单薄纯边框 */
   box-shadow: var(--shadow-soft);
   overflow: hidden;
 }
@@ -212,7 +218,6 @@ onUnmounted(async () => {
   align-items: center;
   justify-content: space-between;
   gap: 18px;
-  /* 增大垂直padding，行高度舒展，解决压抑小家子气 */
   padding: 18px 22px;
   transition: background-color var(--transition-fast);
 }
@@ -250,7 +255,7 @@ onUnmounted(async () => {
   position: relative;
 }
 
-/* ========== 热键输入框（只保留一份！删除重复定义） ========== */
+/* ========== 热键输入框 ========== */
 .hotkey-input {
   width: 150px;
   height: 32px;
@@ -264,7 +269,6 @@ onUnmounted(async () => {
   outline: none;
   cursor: pointer;
   transition: all var(--transition-fast);
-  /* 去掉过重小阴影，和页面其他控件统一 */
   box-shadow: none;
 }
 
@@ -278,7 +282,6 @@ onUnmounted(async () => {
   box-shadow: 0 0 0 2px rgba(var(--win-accent-rgb, 0, 120, 212), 0.2);
 }
 
-/* 浮层tooltip，Fluent规范4px圆角 */
 .hotkey-tooltip {
   position: absolute;
   left: 50%;
@@ -305,7 +308,6 @@ onUnmounted(async () => {
   }
 }
 
-/* 开关样式保持原样不动 */
 .switch {
   position: relative;
   flex-shrink: 0;

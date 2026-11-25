@@ -195,11 +195,29 @@
     </div>
   </div>
 </template>
+
 <script setup>
 import { ref, computed, watch, onMounted, nextTick } from "vue";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { t } from "../locales/index.js";
-const props = defineProps({ results: { type: Array, default: () => [] } });
+
+/**
+ * 组件入参
+ * results: 扫码结果数组，内部可能包含 isHint 标记的提示占位条目
+ */
+const props = defineProps({
+  results: { type: Array, default: () => [] },
+});
+
+/**
+ * 向外抛出事件给父组件 ScanOverlay.vue
+ * close：关闭面板
+ * copy：单条复制
+ * open：打开链接
+ * delete：删除单条
+ * drag-start：面板开始拖拽
+ * delete-selected：批量删除选中项
+ */
 const emit = defineEmits([
   "close",
   "copy",
@@ -208,9 +226,14 @@ const emit = defineEmits([
   "drag-start",
   "delete-selected",
 ]);
+
+// 保存选中条目的下标索引集合
 const selectedIndexes = ref([]);
 const selectedCount = computed(() => selectedIndexes.value.length);
-// 有效选中：过滤掉hint提示条目
+
+/**
+ * 过滤掉 isHint 提示占位，只拿真实有效扫码结果
+ */
 const effectiveSelectedItems = computed(() => {
   return selectedIndexes.value
     .map((i) => props.results[i])
@@ -219,12 +242,16 @@ const effectiveSelectedItems = computed(() => {
 const effectiveSelectedCount = computed(
   () => effectiveSelectedItems.value.length,
 );
+
+// 全选状态：全部真实条目都被选中
 const isAllSelected = computed(() => {
   const realItems = props.results.filter((it) => !it.isHint);
   return (
     realItems.length > 0 && selectedIndexes.value.length === realItems.length
   );
 });
+
+// 部分选中：有选中，但没选满全部真实条目
 const isPartiallySelected = computed(() => {
   const realItems = props.results.filter((it) => !it.isHint);
   return (
@@ -232,6 +259,8 @@ const isPartiallySelected = computed(() => {
     selectedIndexes.value.length < realItems.length
   );
 });
+
+// 按钮文案：带上选中数量角标
 const copySelectedText = computed(() => {
   return effectiveSelectedCount.value > 0
     ? `${t("btnCopySelected")} (${effectiveSelectedCount.value})`
@@ -243,15 +272,16 @@ const deleteSelectedText = computed(() => {
     : t("btnDeleteSelected");
 });
 
-// ========== 复制toast状态 =========
+// ========== 复制成功/失败 Toast 状态（面板内部悬浮提示） =========
 const copyToast = ref({
   show: false,
   text: "",
   style: {},
 });
 let copyToastTimer = null;
+
 /**
- * 在触发按钮上方弹出toast
+ * 复制操作toast，定位在触发按钮上方，相对panel容器做坐标换算
  * @param {Event} clickEvent 按钮点击event
  * @param {string} text 提示文案
  */
@@ -259,7 +289,6 @@ function showCopyToast(clickEvent, text) {
   clearTimeout(copyToastTimer);
   const btnRect = clickEvent.target.getBoundingClientRect();
   const panelRect = panelRef.value.getBoundingClientRect();
-  // 相对于panel容器坐标，toast显示在按钮上方8px
   copyToast.value = {
     show: true,
     text,
@@ -274,18 +303,22 @@ function showCopyToast(clickEvent, text) {
   }, 1500);
 }
 
+/**
+ * 全选 / 取消全选；忽略 isHint 占位条目，只操作真实结果
+ */
 const toggleSelectAll = () => {
   if (isAllSelected.value) {
     selectedIndexes.value = [];
   } else {
-    // 只勾选非hint条目
     selectedIndexes.value = props.results
       .map((_, i) => i)
       .filter((idx) => !props.results[idx].isHint);
   }
 };
 
-/** 复制已选 */
+/**
+ * 批量复制选中条目，多条用换行符拼接文本
+ */
 const copySelected = async (ev) => {
   const textLines = effectiveSelectedItems.value.map((it) => it.text);
   try {
@@ -297,7 +330,9 @@ const copySelected = async (ev) => {
   }
 };
 
-/** 单条条目复制 */
+/**
+ * 单条结果复制
+ */
 const handleItemCopy = async (ev, itemObj) => {
   try {
     await writeText(itemObj.text);
@@ -308,11 +343,23 @@ const handleItemCopy = async (ev, itemObj) => {
   }
 };
 
+/**
+ * 批量删除：抛出事件交给父组件处理，清空本地选中集合
+ */
 const handleDeleteSelected = () => {
   emit("delete-selected", [...selectedIndexes.value]);
   selectedIndexes.value = [];
 };
+
+/**
+ * 简单判断字符串是否 http/https 链接
+ */
 const isUrl = (str) => /^https?:\/\/.+/i.test(str ?? "");
+
+/**
+ * 监听结果数组变化，自动清理已经失效的选中下标
+ * 例如父组件删除某条后，部分index不再存在，过滤掉已删除、hint条目
+ */
 watch(
   () => props.results.length,
   (len) => {
@@ -321,13 +368,22 @@ watch(
     );
   },
 );
+
+// 列表最多同时可见条目数量，用来计算面板最大高度
 const MAX_VISIBLE_ITEMS = 7;
+
 const panelRef = ref(null);
 const copySelectedBtnRef = ref(null);
+// 运行时动态计算出来的面板最大高度
 const measuredMaxHeight = ref(null);
 const inlineStyle = computed(() =>
   measuredMaxHeight.value ? { maxHeight: `${measuredMaxHeight.value}px` } : {},
 );
+
+/**
+ * 动态测量DOM：头部+操作栏+最多N条item高度，设置列表最大高度，超出滚动
+ * nextTick保证DOM渲染完成后再读取offsetHeight
+ */
 const measureMaxHeight = () => {
   nextTick(() => {
     const root = panelRef.value;
@@ -340,6 +396,7 @@ const measureMaxHeight = () => {
     const cs = getComputedStyle(list);
     const listPadding =
       parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+
     measuredMaxHeight.value =
       header.offsetHeight +
       actions.offsetHeight +
@@ -347,9 +404,12 @@ const measureMaxHeight = () => {
       listPadding;
   });
 };
+
 onMounted(measureMaxHeight);
+// 结果列表变更后，重新测量面板高度；flush:post等待DOM更新完毕
 watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 </script>
+
 <style scoped>
 .result-panel {
   position: absolute;
@@ -388,7 +448,7 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   border-radius: 4px;
   background: rgba(0, 0, 0, 0.82);
   color: #ffffff;
-  animation: toastFadeIn 120ms ease‑out;
+  animation: toastFadeIn 120ms ease-out;
   pointer-events: none;
 }
 @keyframes toastFadeIn {

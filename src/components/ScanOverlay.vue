@@ -51,27 +51,43 @@ import TopToolbar from "./TopToolbar.vue";
 import ResultPanel from "./ResultPanel.vue";
 import { scanImageFromCanvas } from "../utils/qrScanner";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { t } from "../locales/index.js"; // 导入t函数
+import { t } from "../locales/index.js";
 
+// 全屏遮罩DOM引用
 const overlayRef = ref(null);
+// 完整屏幕截图base64图像
 const screenImage = ref("");
 const screenReady = ref(false);
+
+// 框选选区状态
 const showSelection = ref(false);
 const isSelecting = ref(false);
 const selectionBox = reactive({ x: 0, y: 0, width: 0, height: 0 });
+
+// 扫码结果列表
 const resultList = ref([]);
+// 设置：复制后自动关闭窗口，从store读取
 const autoCloseOnCopy = ref(false);
+
+// 结果面板尺寸常量
 const PANEL_WIDTH = 520;
 const PANEL_BOTTOM_MARGIN = 28;
+// 面板拖拽相关状态
 const isDraggingPanel = ref(false);
-const isPanelDetached = ref(false);
+const isPanelDetached = ref(false); // 是否脱离底部默认位置
 const dragOffset = reactive({ x: 0, y: 0 });
 const panelPosition = reactive({ x: 0, y: 0 });
+
+// 数值限制工具函数
 const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
+
 let store = null;
 let unlistenScanOpen = null;
 let unlistenStore = null;
 
+/**
+ * 退出一次扫码会话：清空状态、销毁toast、隐藏扫码窗口
+ */
 async function exitScanSession() {
   clearTimeout(toastTimer);
   toastMsg.value = "";
@@ -83,10 +99,14 @@ async function exitScanSession() {
   screenImage.value = "";
   await invoke("hide_scan_window");
 }
+
 const handleExit = async () => {
   await exitScanSession();
 };
 
+/**
+ * 复制扫码结果；autoCloseOnCopy开启且仅有1条有效结果则自动关闭窗口
+ */
 async function handleCopy(itemObj) {
   if (itemObj.isHint) return;
   await writeText(itemObj.text);
@@ -98,6 +118,9 @@ async function handleCopy(itemObj) {
   }
 }
 
+/**
+ * 在浏览器打开http/https链接，打开成功后退出扫码
+ */
 const handleOpenUrl = async (itemObj) => {
   if (itemObj.isHint) return;
   const url = itemObj.text.trim();
@@ -110,6 +133,10 @@ const handleOpenUrl = async (itemObj) => {
   }
 };
 
+/**
+ * 判断鼠标点击是否命中交互组件（结果面板/顶部工具栏）
+ * true：不触发框选逻辑
+ */
 function isInteractiveTarget(target) {
   return (
     target instanceof Element &&
@@ -117,6 +144,9 @@ function isInteractiveTarget(target) {
   );
 }
 
+/**
+ * 鼠标按下：开始框选；避开面板/工具栏区域
+ */
 function handleMouseDown(e) {
   if (e.button !== 0) return;
   if (isInteractiveTarget(e.target)) return;
@@ -128,10 +158,14 @@ function handleMouseDown(e) {
   selectionBox.height = 0;
 }
 
+// 屏幕中间toast提示
 const toastMsg = ref("");
 const toastStyle = ref({});
 let toastTimer = null;
 
+/**
+ * 在选区中心弹出toast，2s自动消失
+ */
 function showToast(msg, x, y, w, h) {
   clearTimeout(toastTimer);
   toastMsg.value = msg;
@@ -145,8 +179,12 @@ function showToast(msg, x, y, w, h) {
   }, 2000);
 }
 
+// 结果列表最大条数上限
 const MAX_RESULT_COUNT = 100;
 
+/**
+ * 鼠标抬起：结束框选，裁剪选区图像执行二维码识别
+ */
 async function handleMouseUp() {
   if (!isSelecting.value) return;
   isSelecting.value = false;
@@ -155,7 +193,6 @@ async function handleMouseUp() {
   const selW = Math.abs(selectionBox.width);
   const selH = Math.abs(selectionBox.height);
   showSelection.value = false;
-
   try {
     const scanRet = await scanSelectionArea();
     if (scanRet.success && scanRet.dataList.length > 0) {
@@ -170,6 +207,7 @@ async function handleMouseUp() {
           }
           resultList.value.push({ text: newText, isHint: false });
         } else {
+          // 重复识别：闪烁已有条目提示用户
           showToast(t("toastDuplicateResult"), selX, selY, selW, selH);
           const existItem = resultList.value[existIndex];
           existItem._flashRepeat = true;
@@ -187,6 +225,10 @@ async function handleMouseUp() {
   }
 }
 
+/**
+ * 根据框选坐标，从完整屏幕截图裁剪局部canvas，交给qrScanner识别
+ * 选区过小(w/h<10)直接返回失败
+ */
 async function scanSelectionArea() {
   if (!screenImage.value) {
     return {
@@ -214,6 +256,9 @@ async function scanSelectionArea() {
   return scanImageFromCanvas(canvas);
 }
 
+/**
+ * 鼠标移动：更新框选尺寸 / 拖拽结果面板
+ */
 const handleMouseMove = (e) => {
   if (isDraggingPanel.value) {
     const panelEl = document.querySelector(".result-panel");
@@ -227,15 +272,25 @@ const handleMouseMove = (e) => {
   selectionBox.height = e.clientY - selectionBox.y;
 };
 
+/**
+ * 全局键盘事件：ESC直接退出扫码会话
+ */
 function handleGlobalKey(e) {
   if (e.key === "Escape") exitScanSession();
 }
 
+/**
+ * 右键点击遮罩，退出扫码（避开交互面板）
+ */
 const handleRightClick = (e) => {
   if (isInteractiveTarget(e.target)) return;
   exitScanSession();
 };
 
+/**
+ * 初始化扫码会话：清空旧结果，调用后端截取全屏
+ * 由 tauri事件 scan:open 触发
+ */
 const initScan = async () => {
   console.log("initScan");
   resultList.value = [];
@@ -246,6 +301,7 @@ const initScan = async () => {
   panelPosition.x = 0;
   panelPosition.y = 0;
   screenReady.value = true;
+  // 异步截图，不阻塞UI渲染
   (async () => {
     try {
       screenImage.value = await invoke("capture_screen");
@@ -261,6 +317,9 @@ const resetSelection = () => {
   Object.assign(selectionBox, { width: 0, height: 0 });
 };
 
+/**
+ * 批量删除结果（接收倒序索引数组）
+ */
 const handleDeleteSelected = (indexArr) => {
   const sorted = [...indexArr].sort((a, b) => b - a);
   for (const idx of sorted) {
@@ -270,6 +329,9 @@ const handleDeleteSelected = (indexArr) => {
 
 const handleDeleteResult = (index) => resultList.value.splice(index, 1);
 
+/**
+ * 结果面板拖拽开始；注册一次性mouseup结束拖拽
+ */
 const handlePanelDragStart = (e) => {
   const panelEl =
     e.target instanceof Element ? e.target.closest(".result-panel") : null;
@@ -290,6 +352,7 @@ const handlePanelDragStart = (e) => {
   document.addEventListener("mouseup", handleUp);
 };
 
+// 框选选区CSS样式计算
 const selectionStyle = computed(() => ({
   left: `${Math.min(selectionBox.x, selectionBox.x + selectionBox.width)}px`,
   top: `${Math.min(selectionBox.y, selectionBox.y + selectionBox.height)}px`,
@@ -297,6 +360,7 @@ const selectionStyle = computed(() => ({
   height: `${Math.abs(selectionBox.height)}px`,
 }));
 
+// 遮罩四块暗色蒙层：框选区域镂空透明，其余变暗
 const maskSegments = computed(() => {
   if (!showSelection.value) return null;
   const w = Math.abs(selectionBox.width);
@@ -322,6 +386,7 @@ const maskSegments = computed(() => {
   };
 });
 
+// 结果面板位置：默认底部居中 / 拖拽脱离后使用绝对坐标
 const panelStyle = computed(() => {
   if (isPanelDetached.value) {
     return {
@@ -340,6 +405,7 @@ const panelStyle = computed(() => {
 onMounted(async () => {
   store = await Store.load("settings.json");
   autoCloseOnCopy.value = (await store.get("autoCloseOnCopy")) || false;
+  // 监听store外部变更同步设置状态
   try {
     unlistenStore = await store.onChange((key, value) => {
       if (key === "autoCloseOnCopy") autoCloseOnCopy.value = !!value;
@@ -347,13 +413,16 @@ onMounted(async () => {
   } catch (e) {
     console.warn("store.onChange 不可用:", e);
   }
+  // 监听后端 scan:open 事件，唤起初始化扫码
   unlistenScanOpen = await listen("scan:open", initScan);
+  // 全局鼠标/键盘事件监听
   overlayRef.value?.addEventListener("mousedown", handleMouseDown);
   document.addEventListener("mousemove", handleMouseMove);
   document.addEventListener("mouseup", handleMouseUp);
   window.addEventListener("keydown", handleGlobalKey);
 });
 
+// 组件销毁：取消事件监听，防止内存泄漏
 onUnmounted(() => {
   unlistenScanOpen?.();
   unlistenStore?.();
@@ -414,7 +483,7 @@ onUnmounted(() => {
   pointer-events: none;
   z-index: 50;
   white-space: nowrap;
-  animation: toast‑in 160ms ease;
+  animation: toast-in 160ms ease;
 }
 @keyframes toast-in {
   from {

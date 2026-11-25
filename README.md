@@ -1,135 +1,87 @@
-# Pure-Scan
+# PureScan
 
-像截图一样框选屏幕，识别其中的二维码。
+基于 Tauri 2 + Vue 3 开发的极简跨平台屏幕扫码工具。
+常驻内存约 10.5MB，后台静默运行，通过全局快捷键框选屏幕即可瞬间识别二维码。
 
-![Pure-Scan](docs/screenshot.png)
+## ✨ 核心特性
 
-## 功能
+- **极简轻量**：原生编译，无多余后台进程，资源占用极低。
+- **快捷唤醒**：系统级全局快捷键（默认 `Alt+S`），一键冻结屏幕进入框选模式。
+- **多结果处理**：支持单次会话连续扫码，识别结果追加列表；支持单条复制、全选批量复制、批量删除。
+- **智能识别**：自动区分普通文本与网络链接，链接可一键调用默认浏览器打开。
+- **灵活配置**：可自定义全局热键；支持开启“单结果复制后自动关闭窗口”选项。
+- **多语言**：编译产出中文 / 英文独立安装包，运行时不可切换语言。
 
-- 全局快捷键 `Alt+S` 唤起框选遮罩
-- 拖拽框选屏幕任意区域，识别区域内二维码
-- 结果面板展示识别内容，不弹独立窗口
-- 复制结果到剪贴板
-- 识别内容为 URL 时可直接调用系统默认浏览器打开
-- 结果条目可单条删除或批量删除
-- 托盘后台驻留，关闭窗口不退出进程
-- 单实例限制，重复启动时激活已有实例
-- 界面支持中文 / English 切换
+## 📦 下载与安装
 
-## 交互
+前往 [Releases](../../releases) 页面下载最新安装包：
 
-沿用截图工具的操作习惯：唤起遮罩、拖拽框选、松开即识别。
+- `PureScan‑zh‑setup.exe`：中文版本
+- `PureScan‑en‑setup.exe`：英文版本
 
-| 操作     | 方式                         |
-| -------- | ---------------------------- |
-| 唤起框选 | 全局快捷键 `Alt+S`           |
-| 框选区域 | 按住鼠标左键拖拽             |
-| 退出     | `Esc`                        |
-| 退出     | 在遮罩非 UI 区域点击鼠标右键 |
-| 重新框选 | 顶部工具栏「重选」按钮       |
+> 注：Windows 安装包基于 NSIS 构建。
 
-遮罩覆盖全屏，框选区域以外部分挖空，只露出待识别部分。结果在底部面板内展示，不创建额外窗口。
+## 📖 使用说明
 
-## 技术栈
+程序启动后常驻系统托盘。**右键托盘图标可唤起扫码、打开设置面板或者退出程序**。
 
-| 层         | 技术                                  |
-| ---------- | ------------------------------------- |
-| 应用框架   | Tauri 2                               |
-| 前端       | Vue 3（`<script setup>`）+ TypeScript |
-| 屏幕截取   | xcap                                  |
-| 图像编码   | `image`（PNG）+ `base64`              |
-| 二维码解码 | jsQR（WebView 前端解码）              |
-| 持久化     | `tauri-plugin-store`                  |
-| 全局快捷键 | `tauri-plugin-global-shortcut`        |
-| 剪贴板     | `tauri-plugin-clipboard-manager`      |
-| 系统托盘   | Tauri `tray-icon` feature             |
-| 单实例     | `tauri-plugin-single-instance`        |
-| 外部链接   | `tauri-plugin-opener`                 |
+1. 按下全局快捷键（默认 `Alt+S`），屏幕冻结并进入框选模式。
+2. 鼠标拖拽框选二维码区域，松开鼠标后底部面板展示识别结果。
+3. 可多次框选，识别结果会持续追加到列表。
+4. 在设置页面可修改全局热键（热键必须包含 `Alt` / `Ctrl` / `Shift` 修饰键）。
 
-发布构建已启用 `lto`、`opt-level = "s"`、`strip`、`panic = "abort"`，用于压缩安装包体积。
+## 🛠️ 本地开发与构建
 
-### 识别流程
+### 前置依赖
 
-```
-xcap 截取屏幕 → image 编码为 PNG → base64
-→ 前端绘制到 Canvas → getImageData → jsQR 解码 → 结果回填面板
-```
+- Node.js（推荐 v18+）+ pnpm
+- Rust（最新 Stable 版本）
+- Windows：安装 **VS Build Tools**，勾选「C++ 桌面开发」组件
 
-解码完全在前端进行，不依赖 Rust 侧解码库。
+### 安装依赖
 
-## 系统要求
-
-- Windows 10 / 11（x64）
-- WebView2 Runtime，Windows 11 已内置；Windows 10 若缺失可从 [微软官网](https://developer.microsoft.com/microsoft-edge/webview2/) 安装
-
-## 下载
-
-从 [Releases](https://github.com/Nepg/pure-scan/releases) 下载 `.msi` 或 `.exe` 安装包。
-
-## 从源码构建
-
-### 环境要求
-
-- Node.js 20.19+ 或 22.12+
-- Rust 1.85+（`edition = 2024` 要求）
-- [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)
-
-### 开发
-
-```bash
+```powershell
 pnpm install
-pnpm run tauri dev
-```
-
-### 构建
-
-```bash
-pnpm run tauri build
-```
-
-产物位于 `src-tauri/target/release/bundle/`。当前仅配置 Windows 打包。
-
-## 项目结构
 
 ```
-.
-├── src/
-│   ├── components/
-│   │   ├── ScanOverlay.vue     # 遮罩、框选、结果面板容器
-│   │   ├── TopToolbar.vue      # 顶部操作栏
-│   │   ├── ResultPanel.vue     # 识别结果面板
-│   │   └── SettingPanel.vue    # 设置面板
-│   ├── locales/                # 中英文案与语言状态
-│   ├── utils/                  # jsQR 封装
-│   ├── App.vue                 # 窗口入口，按 label 分发组件
-│   └── main.ts
-├── src-tauri/
-│   ├── src/                    # 截屏、窗口管理、托盘、快捷键
-│   ├── capabilities/
-│   ├── icons/
-│   └── tauri.conf.json
-├── package.json
-└── vite.config.ts
+
+### 本地调试 & 打包
+
+⚠️ 项目采用**编译期静态固化多语言**，dev / build 时必须指定对应的语言 feature。
+
+**Windows PowerShell**
+
+```powershell
+# 中文版本调试
+$env:VITE_LANG='zh'; pnpm tauri dev --features lang-zh
+
+# 英文版本调试
+$env:VITE_LANG='en'; pnpm tauri dev --features lang-en
+
+# 打包中文 NSIS 安装包
+$env:VITE_LANG='zh'; pnpm tauri build --features lang-zh
+
+# 打包英文 NSIS 安装包
+$env:VITE_LANG='en'; pnpm tauri build --features lang-en
 ```
 
-## 已知限制
+构建产物输出目录：
+`src‑tauri/target/release/bundle/nsis/`
 
-- 仅支持二维码，不支持一维条形码（jsQR 的能力边界）。
-- 单次框选返回一个二维码结果。
-- 切换语言后，已打开的扫码遮罩可能仍显示切换前的语言，重启应用后恢复。
-- 仅支持 Windows，macOS / Linux 尚未验证。
+## 🏗️ 架构说明
 
-## 反馈
+- **前端**：Vue 3 + Vite；UI 采用暗色磨砂玻璃弹窗样式；文案由 JSON 文件维护，编译时通过环境变量注入目标语言。
+- **后端**：Rust + Tauri 2；负责系统托盘菜单、全局热键监听、屏幕截屏、原生通知。Rust 侧仅维护托盘菜单、启动通知少量文案，通过 Cargo feature + `include_str!` 编译期嵌入，不引入多余运行时开销。
+- **国际化 (i18n)**：前端 Vite 通过 `VITE_LANG` 环境变量注入语言；Rust 使用 Cargo features 嵌入对应语言文本。**语言在编译阶段固化，程序运行时无法切换**。
 
-提 issue 请附：
+## ⚠️ 注意事项
 
-- Windows 版本（如 Windows 11 23H2）
-- 应用版本（设置面板底部可见）
-- 截图或录屏，标出框选区域
-- 二维码原图或来源
+1. **语言限制**：运行时不支持切换语言，需要其他语言请下载对应安装包或自行编译。
+2. **快捷键冲突**：如果全局热键被其他软件抢占，请进入设置更换热键组合。
+3. **系统权限**
+   - Windows：截屏无需额外授权；
+   - macOS：首次运行需要在「系统设置‑隐私与安全性」授予**屏幕录制权限**，否则无法截屏识别。
 
-不符合上述信息的 issue 可能不回复。
+## License
 
-## 许可证
-
-[MIT](LICENSE)
+MIT

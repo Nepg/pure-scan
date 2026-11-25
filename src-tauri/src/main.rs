@@ -18,6 +18,9 @@ use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_store::StoreExt;
 
 // ==================== 命令 ====================
+// ==================== 编译期国际化 Locale ====================
+/// Rust侧原生UI文案：托盘菜单、程序启动通知
+/// ⚠️注意：由Cargo feature(lang‑zh / lang‑en)编译期嵌入，运行时不可切换语言
 #[derive(Debug, Deserialize)]
 struct RustLocale {
     pub tray_scan: String,
@@ -29,18 +32,20 @@ struct RustLocale {
 
 #[cfg(feature = "lang-zh")]
 static RAW_LOCALE: &str = include_str!("./locales/zh-CN.json");
-
 #[cfg(feature = "lang-en")]
 static RAW_LOCALE: &str = include_str!("./locales/en.json");
 
+/// 全局缓存解析后的locale对象，程序生命周期仅解析一次JSON
 static RUST_LOCALE: OnceLock<RustLocale> = OnceLock::new();
 
+/// 获取当前编译版本的本地化文案
 fn get_locale() -> &'static RustLocale {
     RUST_LOCALE.get_or_init(|| {
         serde_json::from_str(RAW_LOCALE)
             .expect("Rust locale json parse failed, check json file syntax")
     })
 }
+
 /// 截取主屏幕，返回 base64 格式图片
 #[tauri::command]
 fn capture_screen() -> Result<String, String> {
@@ -73,11 +78,9 @@ fn show_scan_window(app: tauri::AppHandle) -> Result<(), String> {
     if let Some(window) = app.get_webview_window("scan") {
         // 先记下当前状态，必须在 show 之前读
         let already_visible = window.is_visible().unwrap_or(false);
-
         window.show().map_err(|e| e.to_string())?;
         window.set_focus().map_err(|e| e.to_string())?;
-
-        // 只有从"没开"变"开"时才通知前端重新截图
+        // 仅窗口从【未显示→显示】才发送事件通知前端重新截图；避免重复截图
         if !already_visible {
             window.emit("scan:open", ()).map_err(|e| e.to_string())?;
         }
@@ -96,14 +99,14 @@ fn hide_scan_window(app: tauri::AppHandle) -> Result<(), String> {
 
 // ==================== 快捷键管理 ====================
 
-/// 前端调用的动态更新快捷键命令
+/// 前端调用：动态更新全局扫码热键；自动注销旧快捷键、注册新快捷键
 #[tauri::command]
 fn update_global_shortcut(
     app: tauri::AppHandle,
     old_shortcut: Option<String>,
     new_shortcut: String,
 ) -> Result<(), String> {
-    // ✅新增：新旧完全一样，直接返回，不做任何操作
+    // 新旧快捷键完全一致，直接返回，跳过重复注册
     if old_shortcut.as_ref() == Some(&new_shortcut) {
         return Ok(());
     }
@@ -132,7 +135,7 @@ fn update_global_shortcut(
     Ok(())
 }
 
-/// 启动时加载快捷键
+/// 应用启动初始化快捷键：读取settings.json配置，无配置回退默认 Alt+S
 fn setup_shortcut(app: &tauri::App) -> tauri::Result<()> {
     let app_handle = app.handle();
 
@@ -178,6 +181,7 @@ fn restore_hotkey(app: tauri::AppHandle, hotkey: String) -> Result<(), String> {
 
 // ==================== 设置窗口 ====================
 
+/// 打开设置窗口；窗口不存在则根据tauri.conf.json配置动态创建
 fn open_setting(app: &tauri::AppHandle, _tab: &str) {
     if let Some(w) = app.get_webview_window("setting") {
         let _ = w.unminimize();
@@ -211,9 +215,10 @@ fn open_setting(app: &tauri::AppHandle, _tab: &str) {
 
 // ==================== 托盘 / 通知 ====================
 
+/// 初始化系统托盘图标 + 右键菜单，绑定菜单点击事件
+/// 菜单文本取自 get_locale()，跟随编译feature语言
 fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     let loc = get_locale();
-    // ↓↓↓ 这里把硬编码字符串替换成loc里面的字段
     let scan_item = MenuItem::with_id(app, "scan", &loc.tray_scan, true, None::<&str>)?;
     let settings_item = MenuItem::with_id(app, "settings", &loc.tray_settings, true, None::<&str>)?;
     let quit_item = MenuItem::with_id(app, "quit", &loc.tray_quit, true, None::<&str>)?;
@@ -226,12 +231,14 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
         .on_tray_icon_event(|tray, event| {
             if let TrayIconEvent::Click { button, .. } = event {
                 if button == MouseButton::Left {
+                    // 托盘左键唤起扫码窗口
                     let _ = show_scan_window(tray.app_handle().clone());
                 }
             }
         })
         .build(app)?;
 
+    // 注意：on_menu_event闭包第一个参数已经是 &AppHandle，不要再调用 .handle()
     app.on_menu_event(|app, event| match event.id().as_ref() {
         "scan" => {
             let _ = show_scan_window(app.clone());
@@ -243,6 +250,7 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     Ok(())
 }
 
+/// APP启动完成弹出系统原生通知
 fn notify_started(app: &tauri::App) {
     let loc = get_locale();
     let _ = app
@@ -275,9 +283,9 @@ fn main() {
             restore_hotkey
         ])
         .setup(|app| {
-            setup_tray(app)?;
-            setup_shortcut(app)?; // 这里会调用新的 setup_shortcut
-            notify_started(app);
+            setup_tray(app)?; // 初始化系统托盘
+            setup_shortcut(app)?; // 加载并注册全局热键
+            notify_started(app); // 弹出启动通知
             Ok(())
         })
         .run(tauri::generate_context!())
