@@ -572,10 +572,10 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 .icon-btn svg {
   width: 17px;
   height: 17px;
+  color: var(--win-text-1);
 }
 .icon-btn:hover {
   background-color: rgba(255, 255, 255, 0.08);
-  color: var(--win-text-1, var(--text-primary));
 }
 .icon-btn:active {
   background-color: rgba(255, 255, 255, 0.04);
