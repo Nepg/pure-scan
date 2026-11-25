@@ -1,4 +1,5 @@
 {
+  "tray_scan": "Start Scan",
   "tray_settings": "Settings",
   "tray_quit": "Quit",
   "notify_start_title": "Pure-Scan started",

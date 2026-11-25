@@ -20,6 +20,7 @@ use tauri_plugin_store::StoreExt;
 // ==================== 命令 ====================
 #[derive(Debug, Deserialize)]
 struct RustLocale {
+    pub tray_scan: String,
     pub tray_settings: String,
     pub tray_quit: String,
     pub notify_start_title: String,
@@ -213,9 +214,10 @@ fn open_setting(app: &tauri::AppHandle, _tab: &str) {
 fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     let loc = get_locale();
     // ↓↓↓ 这里把硬编码字符串替换成loc里面的字段
+    let scan_item = MenuItem::with_id(app, "scan", &loc.tray_scan, true, None::<&str>)?;
     let settings_item = MenuItem::with_id(app, "settings", &loc.tray_settings, true, None::<&str>)?;
     let quit_item = MenuItem::with_id(app, "quit", &loc.tray_quit, true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&settings_item, &quit_item])?;
+    let menu = Menu::with_items(app, &[&scan_item, &settings_item, &quit_item])?;
 
     TrayIconBuilder::new()
         .icon(app.default_window_icon().unwrap().clone())
@@ -231,6 +233,9 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
         .build(app)?;
 
     app.on_menu_event(|app, event| match event.id().as_ref() {
+        "scan" => {
+            let _ = show_scan_window(app.clone());
+        }
         "settings" => open_setting(app, "general"),
         "quit" => app.exit(0),
         _ => {}

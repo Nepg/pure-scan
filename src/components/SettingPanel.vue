@@ -252,7 +252,7 @@ onUnmounted(async () => {
 
 /* ========== 热键输入框（只保留一份！删除重复定义） ========== */
 .hotkey-input {
-  width: 180px;
+  width: 150px;
   height: 32px;
   text-align: center;
   font-family: inherit;
