@@ -46,9 +46,16 @@ fn show_window(app: tauri::AppHandle, label: String) -> Result<(), String> {
 #[tauri::command]
 fn show_scan_window(app: tauri::AppHandle) -> Result<(), String> {
     if let Some(window) = app.get_webview_window("scan") {
+        // 先记下当前状态，必须在 show 之前读
+        let already_visible = window.is_visible().unwrap_or(false);
+
         window.show().map_err(|e| e.to_string())?;
         window.set_focus().map_err(|e| e.to_string())?;
-        window.emit("scan:open", ()).map_err(|e| e.to_string())?;
+
+        // 只有从"没开"变"开"时才通知前端重新截图
+        if !already_visible {
+            window.emit("scan:open", ()).map_err(|e| e.to_string())?;
+        }
     }
     Ok(())
 }
@@ -71,33 +78,32 @@ fn update_global_shortcut(
     old_shortcut: Option<String>,
     new_shortcut: String,
 ) -> Result<(), String> {
-    let manager = app.global_shortcut();
-
-    // 1. 尝试注销旧热键（防止 Panic）
-    if let Some(old) = old_shortcut {
-        if let Ok(parsed_old) = old.parse::<Shortcut>() {
-            let _ = manager.unregister(parsed_old); // 忽略注销失败的错误
-        }
+    // ✅新增：新旧完全一样，直接返回，不做任何操作
+    if old_shortcut.as_ref() == Some(&new_shortcut) {
+        return Ok(());
     }
 
+    let manager = app.global_shortcut();
+    // 1. 尝试注销旧热键
+    if let Some(old) = old_shortcut {
+        if let Ok(parsed_old) = old.parse::<Shortcut>() {
+            let _ = manager.unregister(parsed_old);
+        }
+    }
     // 2. 解析新的字符串
     let new_sc: Shortcut = new_shortcut
         .parse()
         .map_err(|e| format!("无效的快捷键格式: {}", e))?;
-
-    // 3. 强行注销一次新热键（防止用户填了同样的键导致冲突）
+    // 注销新热键，清理残留回调
     let _ = manager.unregister(new_sc);
-
-    // 4. 注册新热键，并绑定回调 (这里必须用 on_shortcut)
+    // 注册新热键
     manager
         .on_shortcut(new_sc, move |app_handle, _shortcut, event| {
             if event.state == ShortcutState::Pressed {
-                // 直接复用你现有的显示窗口逻辑
                 let _ = show_scan_window(app_handle.clone());
             }
         })
         .map_err(|e| format!("注册快捷键失败: {}", e))?;
-
     Ok(())
 }
 
@@ -118,6 +124,30 @@ fn setup_shortcut(app: &tauri::App) -> tauri::Result<()> {
     // 调用上面的更新逻辑进行初始化注册
     let _ = update_global_shortcut(app_handle.clone(), None, hotkey_str);
 
+    Ok(())
+}
+
+#[tauri::command]
+fn temp_unregister_hotkey(app: tauri::AppHandle, hotkey: String) {
+    let manager = app.global_shortcut();
+    if let Ok(sc) = hotkey.parse::<Shortcut>() {
+        let _ = manager.unregister(sc);
+    }
+}
+
+#[tauri::command]
+fn restore_hotkey(app: tauri::AppHandle, hotkey: String) -> Result<(), String> {
+    let sc = hotkey.parse::<Shortcut>().map_err(|e| e.to_string())?;
+    let manager = app.global_shortcut();
+    let _ = manager.unregister(sc);
+
+    manager
+        .on_shortcut(sc, move |app_handle, _shortcut, event| {
+            if event.state == ShortcutState::Pressed {
+                let _ = show_scan_window(app_handle.clone());
+            }
+        })
+        .map_err(|e| e.to_string())?; // ✅手动转成String，再?
     Ok(())
 }
 
@@ -208,7 +238,9 @@ fn main() {
             show_scan_window,
             hide_scan_window,
             show_window,
-            update_global_shortcut // <--- 别忘了把这个新命令加进来
+            update_global_shortcut,
+            temp_unregister_hotkey,
+            restore_hotkey
         ])
         .setup(|app| {
             setup_tray(app)?;

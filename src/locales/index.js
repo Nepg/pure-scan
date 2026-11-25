@@ -4,6 +4,10 @@ export const messages = {
     trayQuit: "退出",
     settingsGeneral: "通用",
     settingsDesc: "调整应用的基础行为",
+    hotkeyScanTitle: "唤起扫码快捷键",
+    hotkeyScanDesc: "全局快捷键，需要 Alt/Ctrl/Shift + 按键",
+    hotkeyNeedModifier: "必须搭配修饰键",
+    hotkeyRecordingPlaceholder: "请按下组合键...",
     autoCloseTitle: "复制后自动关闭扫码窗口",
     autoCloseDesc: "仅在扫描到单个结果时生效",
     tooltipReselect: "重新框选",
@@ -16,13 +20,25 @@ export const messages = {
     tooltipCopy: "复制",
     tooltipOpenBrowser: "在浏览器打开",
     tooltipDelete: "删除",
+
+    // ===== ScanOverlay Toast =====
+    toastResultMax: "结果数量已达上限(100条)",
+    toastDuplicateResult: "已重复识别",
+    toastNoQrCode: "未识别到二维码",
+    toastScanError: "识别发生异常",
+    toastScreenNotReady: "屏幕截图尚未就绪",
+    toastSelectionTooSmall: "选区过小，请扩大框选区域",
   },
   en: {
     traySettings: "Settings",
     trayQuit: "Quit",
     settingsGeneral: "General",
     settingsDesc: "Adjust basic app behavior",
-    autoCloseTitle: "Auto‑close scan window after copy",
+    hotkeyScanTitle: "Scan Shortcut",
+    hotkeyScanDesc: "Global hotkey, requires Alt/Ctrl/Shift + key",
+    hotkeyNeedModifier: "Requires modifier key",
+    hotkeyRecordingPlaceholder: "Press key combination…",
+    autoCloseTitle: "Auto-close scan window after copy",
     autoCloseDesc: "Only works for single scan result",
     tooltipReselect: "Reselect area",
     tooltipExitEsc: "Exit (ESC)",
@@ -34,6 +50,14 @@ export const messages = {
     tooltipCopy: "Copy",
     tooltipOpenBrowser: "Open in browser",
     tooltipDelete: "Delete",
+
+    // ===== ScanOverlay Toast =====
+    toastResultMax: "Result count limit reached (100)",
+    toastDuplicateResult: "Duplicate result",
+    toastNoQrCode: "No QR-code detected",
+    toastScanError: "Scan error occurred",
+    toastScreenNotReady: "Screenshot not ready",
+    toastSelectionTooSmall: "Selection too small, enlarge your area",
   },
 };
 

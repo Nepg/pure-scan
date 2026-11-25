@@ -5,33 +5,31 @@
         <h1>{{ t("settingsGeneral") }}</h1>
         <p class="header-desc">{{ t("settingsDesc") }}</p>
       </div>
-      <!-- 删除原来header里面hotkey-tag -->
     </header>
     <section class="setting-group">
-      <!-- 新增：全局热键设置项，统一setting-item布局 -->
       <div class="setting-item">
         <div class="setting-info">
-          <div class="setting-title">唤起扫码快捷键</div>
-          <div class="setting-desc">全局快捷键，需要 Alt/Ctrl/Shift + 按键</div>
+          <div class="setting-title">{{ t("hotkeyScanTitle") }}</div>
+          <div class="setting-desc">{{ t("hotkeyScanDesc") }}</div>
         </div>
 
         <div class="setting-action">
-          <div class="hotkey-tag">
-            <input
-              type="text"
-              class="hotkey-input"
-              :value="
-                isRecording ? recordHint || '请按下组合键...' : currentHotkey
-              "
-              @focus="startRecording"
-              @blur="stopRecording"
-              @keydown.prevent="handleKeyDown"
-              readonly
-            />
-          </div>
+          <input
+            type="text"
+            class="hotkey-input"
+            :value="
+              isRecording ? t('hotkeyRecordingPlaceholder') : currentHotkey
+            "
+            @focus="startRecording"
+            @blur="stopRecording"
+            @keydown.prevent="handleKeyDown"
+            readonly
+          />
+          <span v-if="showModifierHint" class="hotkey-tooltip">{{
+            t("hotkeyNeedModifier")
+          }}</span>
         </div>
       </div>
-
       <div class="setting-item">
         <div class="setting-info">
           <div class="setting-title">{{ t("autoCloseTitle") }}</div>
@@ -91,17 +89,25 @@ watch(autoCloseOnCopy, async (val) => {
 
 // —— 快捷键捕获逻辑 ——
 
-const startRecording = () => {
+const startRecording = async () => {
   isRecording.value = true;
+  // 进入录制模式，临时取消全局热键，防止按键触发扫码
+  await invoke("temp_unregister_hotkey", { hotkey: currentHotkey.value });
 };
 
-const stopRecording = () => {
+const stopRecording = async () => {
   isRecording.value = false;
+  showModifierHint.value = false;
+  // 退出录制，恢复热键
+  await invoke("restore_hotkey", { hotkey: currentHotkey.value });
 };
+
+const showModifierHint = ref(false);
 
 const handleKeyDown = async (e) => {
   // 1. 忽略单独按下的修饰键
   if (["Control", "Alt", "Shift", "Meta"].includes(e.key)) return;
+
   const keys = [];
   if (e.ctrlKey) keys.push("Ctrl");
   if (e.altKey) keys.push("Alt");
@@ -111,43 +117,45 @@ const handleKeyDown = async (e) => {
   let mainKey = e.key.toUpperCase();
   if (mainKey === " ") mainKey = "Space";
 
-  // ESC取消录入
+  // ESC 取消录入，退出录制并恢复热键
   if (mainKey === "ESCAPE") {
-    isRecording.value = false;
-    recordHint.value = "";
+    await stopRecording();
     e.target.blur();
     return;
   }
 
-  // ===== 重点：没有修饰键，给用户提示 =====
+  // 没有修饰键，展示提示浮层
   if (keys.length === 0) {
-    recordHint.value = "需要组合键(Alt/Ctrl/Shift+按键)";
-    // 1.5秒后清除提示，回到录制提示
+    showModifierHint.value = true;
     setTimeout(() => {
-      recordHint.value = "";
+      showModifierHint.value = false;
     }, 1500);
     return;
   }
 
   keys.push(mainKey);
   const combo = keys.join("+");
+
   try {
     await invoke("update_global_shortcut", {
       oldShortcut: currentHotkey.value,
       newShortcut: combo,
     });
+    // 更新内存与存储
     currentHotkey.value = combo;
     if (store) {
       await store.set("global_shortcut", combo);
       await store.save();
     }
     isRecording.value = false;
-    recordHint.value = "";
+    showModifierHint.value = false;
+    // 保存成功，恢复**新的**全局热键
+    await invoke("restore_hotkey", { hotkey: currentHotkey.value });
     e.target.blur();
   } catch (error) {
     alert(`设置快捷键失败：${error}`);
-    isRecording.value = false;
-    recordHint.value = "";
+    // 失败：退出录制，恢复原来旧热键
+    await stopRecording();
     e.target.blur();
   }
 };
@@ -158,68 +166,146 @@ onUnmounted(async () => {
 </script>
 
 <style scoped>
-/* 原有样式保持不变... */
 .settings-wrap {
   width: 100%;
-  padding: 24px 32px;
+  /* 减小页面外边距，对齐ResultPanel，不再四周大留白 */
+  padding: 20px 20px;
   box-sizing: border-box;
   color: var(--win-text-1);
 }
+
 .settings-header {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
+
 .settings-header h1 {
-  margin: 0 0 2px;
-  font-size: 28px;
+  margin: 0 0 4px;
+  /* 降低标题字号，和ResultPanel面板标题体量统一，原来28太大 */
+  font-size: 22px;
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.3;
   color: var(--win-text-1);
 }
+
 .header-desc {
   margin: 0;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 13px;
+  line-height: 18px;
   color: var(--win-text-3);
 }
+
 .setting-group {
   background: var(--win-card);
   border: 1px solid var(--win-stroke);
   border-radius: 8px;
+  /* 增加柔和阴影，和ResultPanel卡片质感对齐，不再单薄纯边框 */
+  box-shadow: var(--shadow-soft);
   overflow: hidden;
 }
+
 .setting-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 14px 20px;
+  gap: 18px;
+  /* 增大垂直padding，行高度舒展，解决压抑小家子气 */
+  padding: 18px 22px;
   transition: background-color var(--transition-fast);
 }
+
 .setting-item:hover {
   background: var(--win-subtle-hover);
 }
+
 .setting-item + .setting-item {
   border-top: 1px solid var(--win-stroke);
 }
+
 .setting-info {
   flex: 1;
   min-width: 0;
 }
+
 .setting-title {
   font-size: 14px;
   line-height: 20px;
   color: var(--win-text-1);
 }
+
 .setting-desc {
-  margin-top: 2px;
+  margin-top: 3px;
   font-size: 12px;
   line-height: 16px;
   color: var(--win-text-3);
 }
+
+.setting-action {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  position: relative;
+}
+
+/* ========== 热键输入框（只保留一份！删除重复定义） ========== */
+.hotkey-input {
+  width: 180px;
+  height: 32px;
+  text-align: center;
+  font-family: inherit;
+  font-size: 13px;
+  background: var(--win-bg);
+  border: 1px solid var(--win-stroke);
+  border-radius: 6px;
+  color: var(--win-text-1);
+  outline: none;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  /* 去掉过重小阴影，和页面其他控件统一 */
+  box-shadow: none;
+}
+
+.hotkey-input:hover {
+  border-color: var(--win-text-2);
+}
+
+.hotkey-input:focus {
+  border-color: var(--win-accent);
+  background: var(--win-card);
+  box-shadow: 0 0 0 2px rgba(var(--win-accent-rgb, 0, 120, 212), 0.2);
+}
+
+/* 浮层tooltip，Fluent规范4px圆角 */
+.hotkey-tooltip {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 8px);
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: var(--danger);
+  white-space: nowrap;
+  background: rgba(0, 0, 0, 0.78);
+  padding: 5px 10px;
+  border-radius: 4px;
+  z-index: 10;
+  animation: fadeIn 0.15s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+/* 开关样式保持原样不动 */
 .switch {
   position: relative;
   flex-shrink: 0;
@@ -278,6 +364,7 @@ input:focus-visible + .track {
   outline: 2px solid var(--win-text-1);
   outline-offset: 2px;
 }
+
 .setting-footer {
   position: fixed;
   left: 0;
@@ -295,38 +382,5 @@ input:focus-visible + .track {
 }
 .setting-footer .dot {
   opacity: 0.25;
-}
-
-/* —— 新增：快捷键输入框样式 —— */
-.hotkey-tag {
-  display: flex;
-  align-items: center;
-}
-
-.hotkey-input {
-  width: 140px;
-  text-align: center;
-  font-family: inherit;
-  font-size: 12px;
-  height: 26px;
-  background: var(--win-card);
-  border: 1px solid var(--win-stroke);
-  border-radius: 4px;
-  color: var(--win-text-1);
-  outline: none;
-  cursor: pointer;
-  transition: all var(--transition-fast);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-}
-
-.hotkey-input:hover {
-  border-color: var(--win-text-3);
-}
-
-.hotkey-input:focus {
-  border-color: var(--win-accent);
-  background: var(--win-bg);
-  cursor: text;
-  box-shadow: 0 0 0 2px rgba(var(--win-accent-rgb, 0, 120, 212), 0.2);
 }
 </style>

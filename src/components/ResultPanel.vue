@@ -564,7 +564,7 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 18px;
+  padding: 8px 18px;
   min-height: 52px;
   transition: background-color 80ms ease;
 }
