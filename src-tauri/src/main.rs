@@ -217,7 +217,7 @@ fn notify_started(app: &tauri::App) {
         .notification()
         .builder()
         .title("Pure Scan started")
-        .body("Press Alt+S to start scanning, right‑click tray icon for menu.")
+        .body("Use global hotkey to start scanning, right-click tray icon for menu.")
         .show();
 }
 

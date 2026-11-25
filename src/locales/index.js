@@ -20,6 +20,8 @@ export const messages = {
     tooltipCopy: "复制",
     tooltipOpenBrowser: "在浏览器打开",
     tooltipDelete: "删除",
+    toastCopySuccess: "复制成功",
+    toastCopyFail: "复制失败",
 
     // ===== ScanOverlay Toast =====
     toastResultMax: "结果数量已达上限(100条)",
@@ -50,6 +52,8 @@ export const messages = {
     tooltipCopy: "Copy",
     tooltipOpenBrowser: "Open in browser",
     tooltipDelete: "Delete",
+    toastCopySuccess: "Copied",
+    toastCopyFail: "Copy failed",
 
     // ===== ScanOverlay Toast =====
     toastResultMax: "Result count limit reached (100)",

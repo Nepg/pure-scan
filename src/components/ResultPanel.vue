@@ -55,9 +55,10 @@
       </label>
       <div class="action-btn-group">
         <button
+          ref="copySelectedBtnRef"
           class="accent-btn"
           :disabled="effectiveSelectedCount === 0"
-          @click="copySelected"
+          @click="copySelected($event)"
         >
           <span>{{ copySelectedText }}</span>
           <span class="btn-sizer" aria-hidden="true"
@@ -104,15 +105,13 @@
           </span>
         </label>
         <div v-else class="item-check placeholder-check"></div>
-
         <span class="item-text" :title="item.text">{{ item.text }}</span>
-
         <div class="item-actions">
           <button
             v-if="!item.isHint"
             class="icon-btn"
             :title="t('tooltipCopy')"
-            @click="$emit('copy', item)"
+            @click="handleItemCopy($event, item)"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -189,6 +188,11 @@
         </div>
       </div>
     </div>
+
+    <!-- 复制操作悬浮toast，面板内部绝对定位，显示在按钮上方 -->
+    <div v-if="copyToast.show" class="copy-toast" :style="copyToast.style">
+      {{ copyToast.text }}
+    </div>
   </div>
 </template>
 <script setup>
@@ -215,7 +219,6 @@ const effectiveSelectedItems = computed(() => {
 const effectiveSelectedCount = computed(
   () => effectiveSelectedItems.value.length,
 );
-
 const isAllSelected = computed(() => {
   const realItems = props.results.filter((it) => !it.isHint);
   return (
@@ -229,7 +232,6 @@ const isPartiallySelected = computed(() => {
     selectedIndexes.value.length < realItems.length
   );
 });
-
 const copySelectedText = computed(() => {
   return effectiveSelectedCount.value > 0
     ? `${t("btnCopySelected")} (${effectiveSelectedCount.value})`
@@ -240,6 +242,37 @@ const deleteSelectedText = computed(() => {
     ? `${t("btnDeleteSelected")} (${selectedCount.value})`
     : t("btnDeleteSelected");
 });
+
+// ========== 复制toast状态 =========
+const copyToast = ref({
+  show: false,
+  text: "",
+  style: {},
+});
+let copyToastTimer = null;
+/**
+ * 在触发按钮上方弹出toast
+ * @param {Event} clickEvent 按钮点击event
+ * @param {string} text 提示文案
+ */
+function showCopyToast(clickEvent, text) {
+  clearTimeout(copyToastTimer);
+  const btnRect = clickEvent.target.getBoundingClientRect();
+  const panelRect = panelRef.value.getBoundingClientRect();
+  // 相对于panel容器坐标，toast显示在按钮上方8px
+  copyToast.value = {
+    show: true,
+    text,
+    style: {
+      left: `${btnRect.left - panelRect.left + btnRect.width / 2}px`,
+      bottom: `${panelRect.bottom - btnRect.top + 8}px`,
+      transform: "translateX(-50%)",
+    },
+  };
+  copyToastTimer = setTimeout(() => {
+    copyToast.value.show = false;
+  }, 1500);
+}
 
 const toggleSelectAll = () => {
   if (isAllSelected.value) {
@@ -252,18 +285,34 @@ const toggleSelectAll = () => {
   }
 };
 
-const copySelected = async () => {
+/** 复制已选 */
+const copySelected = async (ev) => {
   const textLines = effectiveSelectedItems.value.map((it) => it.text);
-  await writeText(textLines.join("\n"));
+  try {
+    await writeText(textLines.join("\n"));
+    showCopyToast(ev, t("toastCopySuccess"));
+  } catch (err) {
+    console.error("批量复制失败", err);
+    showCopyToast(ev, t("toastCopyFail"));
+  }
+};
+
+/** 单条条目复制 */
+const handleItemCopy = async (ev, itemObj) => {
+  try {
+    await writeText(itemObj.text);
+    showCopyToast(ev, t("toastCopySuccess"));
+  } catch (err) {
+    console.error("单条复制失败", err);
+    showCopyToast(ev, t("toastCopyFail"));
+  }
 };
 
 const handleDeleteSelected = () => {
   emit("delete-selected", [...selectedIndexes.value]);
   selectedIndexes.value = [];
 };
-
 const isUrl = (str) => /^https?:\/\/.+/i.test(str ?? "");
-
 watch(
   () => props.results.length,
   (len) => {
@@ -272,9 +321,9 @@ watch(
     );
   },
 );
-
 const MAX_VISIBLE_ITEMS = 7;
 const panelRef = ref(null);
+const copySelectedBtnRef = ref(null);
 const measuredMaxHeight = ref(null);
 const inlineStyle = computed(() =>
   measuredMaxHeight.value ? { maxHeight: `${measuredMaxHeight.value}px` } : {},
@@ -328,6 +377,31 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
     transform: scale(1);
   }
 }
+
+/* =========复制toast样式，面板内绝对定位，按钮上方弹出========= */
+.copy-toast {
+  position: absolute;
+  z-index: 99;
+  font-size: 12px;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.82);
+  color: #ffffff;
+  animation: toastFadeIn 120ms ease‑out;
+  pointer-events: none;
+}
+@keyframes toastFadeIn {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
 .panel-header {
   display: flex;
   align-items: center;
@@ -390,7 +464,6 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 .caption-btn:active {
   background-color: rgba(255, 255, 255, 0.04);
 }
-
 .panel-actions {
   display: flex;
   align-items: center;
@@ -433,7 +506,6 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   opacity: 0.35;
   pointer-events: none;
 }
-
 .danger-btn {
   display: inline-grid;
   place-items: center;
@@ -468,7 +540,6 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   grid-area: 1 / 1; /* 全部叠在第一格 */
   white-space: nowrap;
 }
-
 .btn-sizer {
   visibility: hidden;
   pointer-events: none;
@@ -553,7 +624,6 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   line-height: 20px;
   color: var(--win-text-1, var(--text-primary));
 }
-
 .result-list {
   flex: 1;
   min-height: 0;
@@ -600,7 +670,6 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 .item-flash-repeat {
   animation: flashRepeat 2000ms ease-out;
 }
-
 @keyframes flashRepeat {
   0% {
     background-color: color-mix(in srgb, var(--win-accent) 30%, transparent);
@@ -618,7 +687,6 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
     background-color: transparent;
   }
 }
-
 .item-actions {
   display: flex;
   gap: 2px;
@@ -664,7 +732,6 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   background-color: rgba(255, 99, 71, 0.16);
   color: #ff8a8a;
 }
-
 .result-list::-webkit-scrollbar {
   width: 12px;
 }
