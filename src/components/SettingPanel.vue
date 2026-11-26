@@ -12,7 +12,6 @@
           <div class="setting-title">{{ t("hotkeyScanTitle") }}</div>
           <div class="setting-desc">{{ t("hotkeyScanDesc") }}</div>
         </div>
-
         <div class="setting-action">
           <input
             type="text"
@@ -44,7 +43,7 @@
     <div class="setting-footer">
       <span>version 0.1.0</span>
       <span class="dot">·</span>
-      <span>GitHub: Nepg/pure-scan</span>
+      <span>GitHub: Nepg/pure‑scan</span>
     </div>
   </div>
 </template>
@@ -58,63 +57,47 @@ import { t } from "../locales/index.js";
 let store = null;
 let unlistenKey = null;
 
-// 设置项：复制后自动关闭扫码窗口
 const autoCloseOnCopy = ref(false);
-
-// 快捷键配置
-const currentHotkey = ref("Alt+S"); // 当前生效全局热键，默认 Alt+S
-const isRecording = ref(false); // 是否处于快捷键录制模式
-const showModifierHint = ref(false); // 缺少修饰键提示弹窗
+const currentHotkey = ref("Alt+S");
+const isRecording = ref(false);
+const showModifierHint = ref(false);
+// 修复：定时器提升到顶层作用域
+let hintTimer = null;
 
 onMounted(async () => {
   store = await Store.load("settings.json");
   autoCloseOnCopy.value = !!(await store.get("autoCloseOnCopy"));
-  // 读取本地保存的全局热键，无配置使用默认值
   const savedHotkey = await store.get("global_shortcut");
   if (savedHotkey) {
     currentHotkey.value = savedHotkey;
   }
-  // 监听store外部变更，同步UI状态
   unlistenKey = await store.onKeyChange("autoCloseOnCopy", (newVal) => {
     autoCloseOnCopy.value = !!newVal;
   });
 });
 
-// autoCloseOnCopy双向持久化：UI变更写入store磁盘
 watch(autoCloseOnCopy, async (val) => {
   if (!store) return;
   await store.set("autoCloseOnCopy", val);
   await store.save();
 });
 
-// —— 快捷键捕获逻辑 ——
-/**
- * 进入快捷键录制模式
- * 临时注销当前全局热键，避免录制按键时触发扫码
- */
 const startRecording = async () => {
   isRecording.value = true;
   await invoke("temp_unregister_hotkey", { hotkey: currentHotkey.value });
 };
 
-/**
- * 退出快捷键录制模式
- * 恢复当前保存的全局热键
- */
 const stopRecording = async () => {
   isRecording.value = false;
   showModifierHint.value = false;
   await invoke("restore_hotkey", { hotkey: currentHotkey.value });
 };
 
-/**
- * 录制模式下键盘按下回调
- * 规则：必须包含 Ctrl/Alt/Shift/Super 修饰键；ESC 取消录制
- */
 const handleKeyDown = async (e) => {
-  // 忽略单独按下修饰键（Ctrl/Alt/Shift等）
-  if (["Control", "Alt", "Shift", "Meta"].includes(e.key)) return;
+  // 守卫：仅录制模式才捕获按键
+  if (!isRecording.value) return;
 
+  if (["Control", "Alt", "Shift", "Meta"].includes(e.key)) return;
   const keys = [];
   if (e.ctrlKey) keys.push("Ctrl");
   if (e.altKey) keys.push("Alt");
@@ -124,17 +107,16 @@ const handleKeyDown = async (e) => {
   let mainKey = e.key.toUpperCase();
   if (mainKey === " ") mainKey = "Space";
 
-  // ESC：直接取消录制，恢复旧热键
   if (mainKey === "ESCAPE") {
     await stopRecording();
     e.target.blur();
     return;
   }
 
-  // 未按任何修饰键，弹出提示，1.5s自动消失
   if (keys.length === 0) {
     showModifierHint.value = true;
-    setTimeout(() => {
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => {
       showModifierHint.value = false;
     }, 1500);
     return;
@@ -142,14 +124,11 @@ const handleKeyDown = async (e) => {
 
   keys.push(mainKey);
   const combo = keys.join("+");
-
   try {
-    // 调用后端更新热键：注销旧、注册新
     await invoke("update_global_shortcut", {
       oldShortcut: currentHotkey.value,
       newShortcut: combo,
     });
-    // 更新前端状态 + 持久化到本地设置
     currentHotkey.value = combo;
     if (store) {
       await store.set("global_shortcut", combo);
@@ -157,20 +136,25 @@ const handleKeyDown = async (e) => {
     }
     isRecording.value = false;
     showModifierHint.value = false;
-    // 恢复刚设置完成的新热键
     await invoke("restore_hotkey", { hotkey: currentHotkey.value });
     e.target.blur();
   } catch (error) {
     alert(`设置快捷键失败：${error}`);
-    // 设置失败：退出录制，还原旧热键
     await stopRecording();
     e.target.blur();
   }
 };
 
-// 组件卸载：销毁store监听回调，防止内存泄漏
 onUnmounted(async () => {
-  if (unlistenKey) unlistenKey();
+  // 组件销毁时，如果还处于录制状态，恢复热键，避免全局快捷键永久失效
+  if (isRecording.value) {
+    await invoke("restore_hotkey", { hotkey: currentHotkey.value });
+    isRecording.value = false;
+  }
+  if (unlistenKey) {
+    unlistenKey();
+    unlistenKey = null;
+  }
 });
 </script>
 
@@ -179,7 +163,7 @@ onUnmounted(async () => {
   width: 100%;
   padding: 20px 20px;
   box-sizing: border-box;
-  color: var(--win-text-1);
+  color: var(--text-primary);
 }
 
 .settings-header {
@@ -195,20 +179,20 @@ onUnmounted(async () => {
   font-size: 22px;
   font-weight: 600;
   line-height: 1.3;
-  color: var(--win-text-1);
+  color: var(--text-primary);
 }
 
 .header-desc {
   margin: 0;
   font-size: 13px;
   line-height: 18px;
-  color: var(--win-text-3);
+  color: var(--text-tertiary);
 }
 
 .setting-group {
-  background: var(--win-card);
-  border: 1px solid var(--win-stroke);
-  border-radius: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--stroke-normal);
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-soft);
   overflow: hidden;
 }
@@ -219,15 +203,15 @@ onUnmounted(async () => {
   justify-content: space-between;
   gap: 18px;
   padding: 18px 22px;
-  transition: background-color var(--transition-fast);
+  transition: background-color var(--duration-fast) var(--ease-standard);
 }
 
 .setting-item:hover {
-  background: var(--win-subtle-hover);
+  background: var(--bg-hover-subtle);
 }
 
 .setting-item + .setting-item {
-  border-top: 1px solid var(--win-stroke);
+  border-top: 1px solid var(--stroke-normal);
 }
 
 .setting-info {
@@ -238,14 +222,14 @@ onUnmounted(async () => {
 .setting-title {
   font-size: 14px;
   line-height: 20px;
-  color: var(--win-text-1);
+  color: var(--text-primary);
 }
 
 .setting-desc {
   margin-top: 3px;
   font-size: 12px;
   line-height: 16px;
-  color: var(--win-text-3);
+  color: var(--text-tertiary);
 }
 
 .setting-action {
@@ -255,31 +239,30 @@ onUnmounted(async () => {
   position: relative;
 }
 
-/* ========== 热键输入框 ========== */
 .hotkey-input {
   width: 150px;
   height: 32px;
   text-align: center;
   font-family: inherit;
   font-size: 13px;
-  background: var(--win-bg);
-  border: 1px solid var(--win-stroke);
-  border-radius: 6px;
-  color: var(--win-text-1);
+  background: var(--bg-base);
+  border: 1px solid var(--stroke-normal);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
   outline: none;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: all var(--duration-fast) var(--ease-standard);
   box-shadow: none;
 }
 
 .hotkey-input:hover {
-  border-color: var(--win-text-2);
+  border-color: var(--text-secondary);
 }
 
 .hotkey-input:focus {
-  border-color: var(--win-accent);
-  background: var(--win-card);
-  box-shadow: 0 0 0 2px rgba(var(--win-accent-rgb, 0, 120, 212), 0.2);
+  border-color: var(--color-accent);
+  background: var(--bg-card);
+  box-shadow: 0 0 0 2px rgba(0, 134, 255, 0.2);
 }
 
 .hotkey-tooltip {
@@ -288,13 +271,13 @@ onUnmounted(async () => {
   top: calc(100% + 8px);
   transform: translateX(-50%);
   font-size: 11px;
-  color: var(--danger);
+  color: var(--color-danger);
   white-space: nowrap;
   background: rgba(0, 0, 0, 0.78);
   padding: 5px 10px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   z-index: 10;
-  animation: fadeIn 0.15s ease-out;
+  animation: fadeIn var(--duration-fast) var(--ease-standard);
 }
 
 @keyframes fadeIn {
@@ -315,22 +298,25 @@ onUnmounted(async () => {
   height: 20px;
   cursor: pointer;
 }
+
 .switch input {
   position: absolute;
   opacity: 0;
   width: 0;
   height: 0;
 }
+
 .track {
   position: absolute;
   inset: 0;
-  border-radius: 999px;
-  border: 1px solid var(--win-text-2);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--text-secondary);
   background: transparent;
   transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast);
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard);
 }
+
 .thumb {
   position: absolute;
   top: 50%;
@@ -338,32 +324,33 @@ onUnmounted(async () => {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--win-text-2);
+  background: var(--text-secondary);
   transform: translateY(-50%);
   transition:
-    left var(--transition-fast),
-    width var(--transition-fast),
-    height var(--transition-fast),
-    background-color var(--transition-fast);
+    left var(--duration-fast) var(--ease-standard),
+    width var(--duration-fast) var(--ease-standard),
+    height var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
 }
-.switch:hover .track {
-  border-color: var(--win-text-1);
-}
+
 .switch:hover .thumb {
-  background: var(--win-text-1);
+  background: var(--text-primary);
 }
+
 input:checked + .track {
-  background: var(--win-accent);
-  border-color: var(--win-accent);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
 }
+
 input:checked + .track .thumb {
   left: 21px;
   width: 14px;
   height: 14px;
-  background: var(--win-bg);
+  background: var(--bg-base);
 }
+
 input:focus-visible + .track {
-  outline: 2px solid var(--win-text-1);
+  outline: 2px solid var(--text-primary);
   outline-offset: 2px;
 }
 
@@ -378,10 +365,11 @@ input:focus-visible + .track {
   gap: 6px;
   font-size: 12px;
   line-height: 1;
-  color: rgba(255, 255, 255, 0.35);
+  color: var(--text-disabled);
   pointer-events: none;
   user-select: none;
 }
+
 .setting-footer .dot {
   opacity: 0.25;
 }

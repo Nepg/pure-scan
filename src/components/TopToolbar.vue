@@ -30,10 +30,12 @@
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
+        width="24"
+        height="24"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        stroke-width="1.75"
+        stroke-width="2"
         stroke-linecap="round"
         stroke-linejoin="round"
         class="icon icon-tabler icons-tabler-outline icon-tabler-x"
@@ -45,6 +47,7 @@
     </button>
   </div>
 </template>
+
 <script setup>
 import { t } from "../locales/index.js";
 defineEmits(["manual-select", "exit"]);
@@ -57,20 +60,17 @@ defineEmits(["manual-select", "exit"]);
   left: 50%;
   transform: translateX(-50%);
   z-index: 15;
-
   display: flex;
   align-items: center;
   gap: 2px;
   padding: 4px;
-  border-radius: 8px;
-
-  background: var(--flyout-bg);
-  backdrop-filter: blur(var(--flyout-blur));
-  -webkit-backdrop-filter: blur(var(--flyout-blur));
-  border: 1px solid var(--flyout-border);
+  border-radius: var(--radius-md);
+  background: var(--panel-background);
+  backdrop-filter: blur(var(--panel-blur));
+  -webkit-backdrop-filter: blur(var(--panel-blur));
+  border: 1px solid var(--panel-border-color);
   box-shadow: var(--shadow-soft);
-
-  animation: toolbar-enter 200ms cubic-bezier(0.2, 0, 0, 1);
+  animation: toolbar-enter var(--duration-normal) var(--ease-standard) both;
 }
 
 @keyframes toolbar-enter {
@@ -89,32 +89,35 @@ defineEmits(["manual-select", "exit"]);
   align-items: center;
   justify-content: center;
   width: 50px;
-  height: 45px;
+  height: 48px;
   padding: 0;
   border: none;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   background: transparent;
-  color: var(--win-text-1, var(--text-primary));
+  color: var(--text-primary);
   font-family: inherit;
   cursor: default;
   outline: none;
-  transition: background-color 80ms ease;
+  transition: background-color var(--duration-fast) var(--ease-standard);
 }
 
 .tool-btn:hover {
-  background-color: rgba(255, 255, 255, 0.09);
+  background-color: var(--bg-hover-subtle);
 }
+
 .tool-btn:active {
-  background-color: rgba(255, 255, 255, 0.05);
+  background-color: var(--bg-pressed-subtle);
 }
+
 .tool-btn:focus-visible {
-  outline: 2px solid var(--win-text-1, #fff);
+  outline: 2px solid var(--text-primary);
   outline-offset: 1px;
 }
 
 .tool-btn.danger:hover {
   background-color: rgba(255, 69, 69, 0.22);
 }
+
 .tool-btn.danger:active {
   background-color: rgba(255, 69, 69, 0.14);
 }
@@ -124,16 +127,13 @@ defineEmits(["manual-select", "exit"]);
   width: 20px;
   height: 20px;
   flex-shrink: 0;
-  color: var(--win-text-1, var(--text-primary));
+  color: var(--text-primary);
 }
-/* .tool-btn.danger:hover .icon {
-  color: #ff8a8a;
-} */
 
 .divider {
   width: 1px;
   height: 16px;
   margin: 0 2px;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--stroke-normal);
 }
 </style>

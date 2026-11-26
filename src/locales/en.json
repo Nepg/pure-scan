@@ -4,7 +4,7 @@
   "settingsGeneral": "General",
   "settingsDesc": "Adjust basic app behavior",
   "hotkeyScanTitle": "Scan Shortcut",
-  "hotkeyScanDesc": "Global hotkey, requires Alt/Ctrl/Shift + key",
+  "hotkeyScanDesc": "Requires Alt/Ctrl/Shift + key",
   "hotkeyNeedModifier": "Requires modifier key",
   "hotkeyRecordingPlaceholder": "Press key combination…",
   "autoCloseTitle": "Auto-close scan window after copy",

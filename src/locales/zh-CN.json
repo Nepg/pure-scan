@@ -3,7 +3,7 @@
   "trayQuit": "退出",
   "settingsGeneral": "通用",
   "settingsDesc": "调整应用的基础行为",
-  "hotkeyScanTitle": "唤起扫码快捷键",
+  "hotkeyScanTitle": "开始扫码快捷键",
   "hotkeyScanDesc": "全局快捷键，需要 Alt/Ctrl/Shift + 按键",
   "hotkeyNeedModifier": "必须搭配修饰键",
   "hotkeyRecordingPlaceholder": "请按下组合键...",
