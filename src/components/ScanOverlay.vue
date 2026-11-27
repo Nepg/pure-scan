@@ -396,11 +396,7 @@ onBeforeUnmount(() => {
 
 .selection-box {
   position: absolute;
-  border: 1.5px solid var(--color-accent);
-  border-radius: var(--radius-xs);
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.5),
-    0 0 12px rgba(96, 205, 255, 0.25);
+  border: 1px solid var(--color-accent);
   z-index: 2;
   pointer-events: none;
 }

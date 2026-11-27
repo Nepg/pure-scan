@@ -29,10 +29,10 @@ body {
   --text-disabled: rgba(255, 255, 255, 0.37);
 
   /* 功能色 */
-  --color-accent: #00aeff;
-  --color-danger: #ff4747;
-  --color-success: #34d197;
-  --color-warning: #ffc654;
+  --color-accent: #7df9ff;
+  --color-danger: #ff8680;
+  --color-success: #b9ff80;
+  --color-warning: #dbb048;
 
   /* 背景层级 */
   --bg-base: #212121;
