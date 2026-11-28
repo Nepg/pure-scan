@@ -185,28 +185,44 @@ async function handleMouseUp() {
 
 async function scanSelectionArea() {
   if (!screenImage.value) {
-    return {
-      success: false,
-      dataList: [],
-    };
+    return { success: false, dataList: [] };
   }
+
   const img = new Image();
   img.src = screenImage.value;
   await new Promise((resolve) => (img.onload = resolve));
+
   const x = Math.min(selectionBox.x, selectionBox.x + selectionBox.width);
   const y = Math.min(selectionBox.y, selectionBox.y + selectionBox.height);
   const w = Math.abs(selectionBox.width);
   const h = Math.abs(selectionBox.height);
+
   if (w < 10 || h < 10) {
-    return {
-      success: false,
-      dataList: [],
-    };
+    return { success: false, dataList: [] };
   }
+
+  // 【新版优点】DPI 物理像素与 CSS 像素换算
+  const sx = img.naturalWidth / window.innerWidth;
+  const sy = img.naturalHeight / window.innerHeight;
+
   const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  canvas.getContext("2d").drawImage(img, x, y, w, h, 0, 0, w, h);
+  canvas.width = Math.round(w * sx);
+  canvas.height = Math.round(h * sy);
+
+  canvas
+    .getContext("2d")
+    .drawImage(
+      img,
+      x * sx,
+      y * sy,
+      w * sx,
+      h * sy,
+      0,
+      0,
+      canvas.width,
+      canvas.height,
+    );
+
   return scanImageFromCanvas(canvas);
 }
 

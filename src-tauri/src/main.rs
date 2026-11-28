@@ -1,14 +1,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::io::Cursor;
-
 use serde::Deserialize;
 use std::sync::OnceLock;
 
-use base64::{Engine as _, engine::general_purpose};
-use image::ImageFormat;
-use xcap::Monitor;
-
+use base64::Engine as _;
+use image::codecs::jpeg::JpegEncoder;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, TrayIconBuilder, TrayIconEvent};
 use tauri::{Emitter, Manager};
@@ -47,19 +43,38 @@ fn get_locale() -> &'static RustLocale {
 }
 
 /// 截取主屏幕，返回 base64 格式图片
+/// 截取当前鼠标所在屏幕，返回 JPEG 格式（体积小，解码快）
 #[tauri::command]
-fn capture_screen() -> Result<String, String> {
-    let monitors = Monitor::all().map_err(|e| e.to_string())?;
-    let primary = monitors.first().ok_or("未检测到显示器")?;
-    let image = primary.capture_image().map_err(|e| e.to_string())?;
+fn capture_screen(app: tauri::AppHandle) -> Result<String, String> {
+    let monitors = xcap::Monitor::all().map_err(|e| e.to_string())?;
+    if monitors.is_empty() {
+        return Err("未检测到显示器".to_string());
+    }
 
+    // 【新版优点】尝试通过光标位置找到对应显示器
+    let mut target_monitor = monitors[0].clone();
+    if let Some(window) = app.get_webview_window("scan") {
+        if let Ok(cursor) = window.cursor_position() {
+            if let Ok(m) = xcap::Monitor::from_point(cursor.x as i32, cursor.y as i32) {
+                target_monitor = m;
+            }
+        }
+    }
+
+    let image = target_monitor.capture_image().map_err(|e| e.to_string())?;
+
+    // 【新版优点】JPEG 编码质量 80，防止高分辨率下 Base64 字符串过大卡死前端
+    let rgb = image::DynamicImage::ImageRgba8(image).to_rgb8();
     let mut buffer = Vec::new();
-    image
-        .write_to(&mut Cursor::new(&mut buffer), ImageFormat::Png)
+    let encoder = JpegEncoder::new_with_quality(std::io::Cursor::new(&mut buffer), 80);
+    image::DynamicImage::ImageRgb8(rgb)
+        .write_with_encoder(encoder)
         .map_err(|e| e.to_string())?;
 
-    let base64 = general_purpose::STANDARD.encode(&buffer);
-    Ok(format!("data:image/png;base64,{}", base64))
+    Ok(format!(
+        "data:image/jpeg;base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(&buffer)
+    ))
 }
 
 /// 根据 label 显示窗口
