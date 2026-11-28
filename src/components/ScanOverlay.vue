@@ -379,63 +379,99 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+/* ==========================================================================
+   根容器：全屏覆盖，处理鼠标指针状态
+   ========================================================================== */
 .scan-overlay {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
-  outline: none;
+  z-index: 9999; /* 确保盖住所有内容 */
+  cursor: crosshair; /* 默认十字准星，提示可以框选 */
+  user-select: none; /* 防止框选时意外选中文本 */
+  outline: none; /* 移除 tabindex="0" 带来的默认焦点框 */
   overflow: hidden;
-  cursor: crosshair;
-  user-select: none;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity var(--duration-fast) var(--ease-standard);
 }
 
-.scan-overlay.is-ready {
-  opacity: 1;
-  visibility: visible;
+/* 当鼠标悬停在内部交互组件（工具栏、面板）上时，恢复默认指针 */
+.scan-overlay :deep(.top-toolbar),
+.scan-overlay :deep(.result-panel) {
+  cursor: default;
 }
 
+/* ==========================================================================
+   背景遮罩：未选中区域变暗
+   ========================================================================== */
 .dark-mask,
 .mask-seg {
   position: absolute;
-  background: var(--mask-background);
-  z-index: 1;
+  background-color: var(--bg-overlay); /* 全局变量：rgba(0, 0, 0, 0.6) */
+  /* 略微增加一点模糊效果，提升质感 (可选) */
+  backdrop-filter: blur(1px);
+  /* 极其重要：让鼠标事件穿透遮罩，以便在遮罩上也能开始拖拽框选 */
   pointer-events: none;
 }
 
+/* 针对四块遮罩的过渡动画，让调整框选时更平滑 */
+.mask-seg {
+  transition: all 0.05s linear;
+}
+
+/* 未框选时的全屏暗色遮罩 */
 .dark-mask {
   inset: 0;
 }
 
+/* ==========================================================================
+   框选区域：高亮外框
+   ========================================================================== */
 .selection-box {
   position: absolute;
-  border: 1px solid var(--color-accent);
-  z-index: 2;
+  border: 1px solid var(--accent-primary); /* 使用全局强调色 */
+  /* 内部微微发光，增加立体感 */
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+  /* 允许事件穿透，不影响拖拽 */
   pointer-events: none;
+  /* 确保在遮罩层之上 */
+  z-index: 10;
 }
 
+/* 如果希望框选区域内部也有亮色蒙版，可以加上这个（当前模板暂时只用边框）*/
+/* 
+.selection-box {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+*/
+
+/* ==========================================================================
+   Toast 提示：居中显示识别结果
+   ========================================================================== */
 .scan-toast {
   position: absolute;
-  padding: 8px 14px;
-  background: rgba(0, 0, 0, 0.85);
+  /* 层级需高于面板和框选区域 */
+  z-index: 100;
+  background-color: var(--bg-surface);
   color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  padding: 8px 16px;
   border-radius: var(--radius-sm);
-  font-size: 13px;
-  pointer-events: none;
-  z-index: 50;
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
   white-space: nowrap;
-  animation: toast-in var(--duration-fast) var(--ease-standard);
+  pointer-events: none;
+
+  /* 弹出动画 */
+  animation: toast-fade-in 0.2s cubic-bezier(0.1, 0.9, 0.2, 1) forwards;
 }
 
-@keyframes toast-in {
+@keyframes toast-fade-in {
   from {
     opacity: 0;
+    transform: translate(-50%, -40%) scale(0.95); /* 从下往上微弹 */
   }
   to {
     opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
   }
 }
 </style>

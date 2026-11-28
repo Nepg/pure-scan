@@ -157,220 +157,246 @@ onUnmounted(async () => {
   }
 });
 </script>
-
 <style scoped>
+/* ==========================================================================
+   根容器与布局
+   ========================================================================== */
 .settings-wrap {
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  padding: 20px 20px;
+  max-width: 680px; /* 限制最大宽度，保证阅读体验 */
+  margin: 0 auto;
+  padding: 32px 24px;
   box-sizing: border-box;
   color: var(--text-primary);
+  font-family: var(--font-family-base);
 }
 
+/* ==========================================================================
+   头部标题区
+   ========================================================================== */
 .settings-header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 20px;
+  margin-bottom: 24px;
 }
 
-.settings-header h1 {
-  margin: 0 0 4px;
-  font-size: 22px;
+.header-text h1 {
+  margin: 0 0 8px 0;
+  font-size: 24px;
   font-weight: 600;
-  line-height: 1.3;
-  color: var(--text-primary);
+  letter-spacing: -0.5px;
 }
 
 .header-desc {
   margin: 0;
   font-size: 13px;
-  line-height: 18px;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
 }
 
+/* ==========================================================================
+   设置组 (卡片样式)
+   ========================================================================== */
 .setting-group {
-  background: var(--bg-card);
-  border: 1px solid var(--stroke-normal);
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-soft);
   overflow: hidden;
 }
 
+/* ==========================================================================
+   单个设置项
+   ========================================================================== */
 .setting-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
-  padding: 18px 22px;
-  transition: background-color var(--duration-fast) var(--ease-standard);
+  padding: 16px 20px;
+  min-height: 72px;
+  box-sizing: border-box;
+  transition: background-color 0.15s ease;
 }
 
+/* 分割线 (除最后一项外) */
+.setting-item:not(:last-child) {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* 鼠标悬停时微微提亮背景 */
 .setting-item:hover {
-  background: var(--bg-hover-subtle);
+  background-color: var(--bg-surface-hover);
 }
 
-.setting-item + .setting-item {
-  border-top: 1px solid var(--stroke-normal);
-}
-
+/* 信息区 */
 .setting-info {
-  flex: 1;
-  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-right: 24px;
 }
 
 .setting-title {
   font-size: 14px;
-  line-height: 20px;
+  font-weight: 500;
   color: var(--text-primary);
 }
 
 .setting-desc {
-  margin-top: 3px;
   font-size: 12px;
-  line-height: 16px;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
 }
 
+/* ==========================================================================
+   动作区 (输入框、开关)
+   ========================================================================== */
 .setting-action {
+  position: relative;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
-  flex-shrink: 0;
-  position: relative;
 }
 
+/* 快捷键输入框 */
 .hotkey-input {
-  width: 150px;
+  width: 140px;
   height: 32px;
-  text-align: center;
-  font-family: inherit;
-  font-size: 13px;
-  background: var(--bg-base);
-  border: 1px solid var(--stroke-normal);
+  padding: 0 12px;
+  background-color: var(--bg-base);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   color: var(--text-primary);
+  font-size: 13px;
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; /* 等宽字体展示快捷键 */
+  text-align: center;
   outline: none;
   cursor: pointer;
-  transition: all var(--duration-fast) var(--ease-standard);
-  box-shadow: none;
-}
-
-.hotkey-input:hover {
-  border-color: var(--text-secondary);
+  transition: all 0.2s ease;
 }
 
 .hotkey-input:focus {
-  border-color: var(--color-accent);
-  background: var(--bg-card);
-  box-shadow: 0 0 0 2px rgba(0, 134, 255, 0.2);
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 2px rgba(77, 184, 245, 0.2); /* 聚焦时的发光环 */
+  cursor: text;
 }
 
+/* 提示浮层 (修饰键缺失提示) */
 .hotkey-tooltip {
   position: absolute;
-  left: 50%;
-  top: calc(100% + 8px);
-  transform: translateX(-50%);
-  font-size: 11px;
-  color: var(--color-danger);
+  top: 100%;
+  right: 0;
+  margin-top: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: #ff5a5a;
+  background-color: rgba(255, 90, 90, 0.1);
+  border: 1px solid rgba(255, 90, 90, 0.2);
+  border-radius: var(--radius-sm);
   white-space: nowrap;
-  background: rgba(0, 0, 0, 0.78);
-  padding: 5px 10px;
-  border-radius: var(--radius-xs);
+  pointer-events: none;
+  animation: tooltip-fade-in 0.2s ease-out;
   z-index: 10;
-  animation: fadeIn var(--duration-fast) var(--ease-standard);
 }
 
-@keyframes fadeIn {
+@keyframes tooltip-fade-in {
   from {
     opacity: 0;
-    transform: translateX(-50%) translateY(-3px);
+    transform: translateY(-4px);
   }
   to {
     opacity: 1;
-    transform: translateX(-50%) translateY(0);
+    transform: translateY(0);
   }
 }
 
+/* ==========================================================================
+   开关组件 (Switch)
+   ========================================================================== */
 .switch {
   position: relative;
-  flex-shrink: 0;
+  display: inline-block;
   width: 40px;
   height: 20px;
   cursor: pointer;
 }
 
 .switch input {
-  position: absolute;
   opacity: 0;
   width: 0;
   height: 0;
 }
 
+/* 轨道 */
 .track {
   position: absolute;
-  inset: 0;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--text-secondary);
-  background: transparent;
-  transition:
-    background-color var(--duration-fast) var(--ease-standard),
-    border-color var(--duration-fast) var(--ease-standard);
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: transparent;
+  border: 1px solid var(--text-tertiary);
+  border-radius: 10px;
+  transition: all 0.2s cubic-bezier(0.1, 0.9, 0.2, 1);
 }
 
+/* 滑块 */
 .thumb {
   position: absolute;
-  top: 50%;
+  top: 3px;
   left: 3px;
   width: 12px;
   height: 12px;
+  background-color: var(--text-secondary);
   border-radius: 50%;
-  background: var(--text-secondary);
-  transform: translateY(-50%);
-  transition:
-    left var(--duration-fast) var(--ease-standard),
-    width var(--duration-fast) var(--ease-standard),
-    height var(--duration-fast) var(--ease-standard),
-    background-color var(--duration-fast) var(--ease-standard);
+  transition: all 0.2s cubic-bezier(0.1, 0.9, 0.2, 1);
 }
 
+/* 悬停状态 */
+.switch:hover .track {
+  border-color: var(--text-secondary);
+}
 .switch:hover .thumb {
-  background: var(--text-primary);
+  background-color: var(--text-primary);
 }
 
-input:checked + .track {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
+/* 选中状态 */
+.switch input:checked + .track {
+  background-color: var(--accent-primary);
+  border-color: var(--accent-primary);
 }
 
-input:checked + .track .thumb {
-  left: 21px;
-  width: 14px;
-  height: 14px;
-  background: var(--bg-base);
+.switch input:checked + .track .thumb {
+  background-color: #ffffff;
+  transform: translateX(20px);
 }
 
-input:focus-visible + .track {
-  outline: 2px solid var(--text-primary);
-  outline-offset: 2px;
+/* 按下时的微小缩放反馈 */
+.switch:active .thumb {
+  width: 14px; /* 滑块拉长一点效果 */
+}
+.switch input:checked:active + .track .thumb {
+  transform: translateX(18px);
 }
 
+/* ==========================================================================
+   底部信息
+   ========================================================================== */
 .setting-footer {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 16px;
   display: flex;
-  justify-content: center;
   align-items: center;
+  justify-content: center;
   gap: 6px;
+  margin-top: 32px;
   font-size: 12px;
-  line-height: 1;
-  color: var(--text-disabled);
-  pointer-events: none;
+  color: var(--text-tertiary);
   user-select: none;
 }
 
-.setting-footer .dot {
-  opacity: 0.25;
+.dot {
+  font-size: 14px;
+  line-height: 1;
+  position: relative;
+  top: -1px;
 }
 </style>

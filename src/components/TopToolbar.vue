@@ -52,88 +52,98 @@
 import { t } from "../locales/index.js";
 defineEmits(["manual-select", "exit"]);
 </script>
-
 <style scoped>
+/* ==========================================================================
+   工具栏容器：顶部居中悬浮胶囊
+   ========================================================================== */
 .top-toolbar {
   position: fixed;
   top: 24px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 15;
+  z-index: 50; /* 确保在遮罩之上 */
+
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 4px;
-  border-radius: var(--radius-md);
-  background: var(--panel-background);
-  backdrop-filter: blur(var(--panel-blur));
-  -webkit-backdrop-filter: blur(var(--panel-blur));
-  border: 1px solid var(--panel-border-color);
-  box-shadow: var(--shadow-soft);
-  animation: toolbar-enter var(--duration-normal) var(--ease-standard) both;
+  gap: 4px;
+  padding: 6px;
+
+  background-color: var(--bg-surface);
+  /* 增加轻微的毛玻璃和透明度，让背景有一点透出，更显轻盈 */
+  background-color: rgba(40, 40, 40, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg); /* 大圆角形成胶囊形状 */
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+
+  /* 防止拖拽选区的行为干扰到工具栏 */
+  cursor: default;
 }
 
-@keyframes toolbar-enter {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -10px);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, 0);
-  }
-}
-
+/* ==========================================================================
+   工具按钮
+   ========================================================================== */
 .tool-btn {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
-  width: 50px;
-  height: 48px;
-  padding: 0;
-  border: none;
-  border-radius: var(--radius-xs);
+  width: 32px;
+  height: 32px;
+
   background: transparent;
-  color: var(--text-primary);
-  font-family: inherit;
-  cursor: default;
-  outline: none;
-  transition: background-color var(--duration-fast) var(--ease-standard);
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary); /* 默认次级文本色，弱化视觉重量 */
+
+  cursor: pointer;
+  transition: all 0.15s ease;
 }
 
+/* 按钮悬停 */
 .tool-btn:hover {
-  background-color: var(--bg-hover-subtle);
+  background-color: var(--bg-surface-hover);
+  color: var(--text-primary);
 }
 
+/* 按钮按下 */
 .tool-btn:active {
-  background-color: var(--bg-pressed-subtle);
+  background-color: var(--bg-surface-active);
+  transform: scale(0.95);
 }
 
-.tool-btn:focus-visible {
-  outline: 2px solid var(--text-primary);
-  outline-offset: 1px;
+/* SVG 图标尺寸自适应 */
+.tool-btn svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
 }
 
+/* ==========================================================================
+   危险操作按钮 (退出)
+   ========================================================================== */
 .tool-btn.danger:hover {
-  background-color: rgba(255, 69, 69, 0.22);
+  /* 使用低透明度的柔和红色，契合深色模式，避免过于刺眼 */
+  background-color: rgba(255, 90, 90, 0.15);
+  color: #ff5a5a;
 }
 
 .tool-btn.danger:active {
-  background-color: rgba(255, 69, 69, 0.14);
+  background-color: rgba(255, 90, 90, 0.25);
 }
 
-.icon {
-  display: block;
-  width: 20px;
-  height: 20px;
-  flex-shrink: 0;
-  color: var(--text-primary);
-}
-
+/* ==========================================================================
+   分割线
+   ========================================================================== */
 .divider {
   width: 1px;
   height: 16px;
-  margin: 0 2px;
-  background: var(--stroke-normal);
+  background-color: var(--border-strong);
+  margin: 0 4px;
+  /* 分割线同样不响应鼠标事件 */
+  pointer-events: none;
 }
 </style>

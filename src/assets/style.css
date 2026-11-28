@@ -1,91 +1,107 @@
-html,
-body {
-  margin: 0 !important;
-  padding: 0 !important;
-  height: 100%;
-  overflow: hidden !important;
-  background: transparent;
-}
-
-#app {
-  width: 100%;
-  height: 100%;
-}
-
+/* ==========================================================================
+   全局色彩变量 (仅深色模式)
+   ========================================================================== */
 :root {
-  /* 遮罩层 */
-  --mask-background: rgba(0, 0, 0, 0.64);
+  /* 背景色 */
+  --bg-base: #1c1c1c; /* 应用最底层背景 (原版~#202020) */
+  --bg-surface: #282828; /* 卡片、面板、弹窗背景 (原版~#2c2c2c) */
+  --bg-surface-hover: #323232; /* 交互悬停背景 */
+  --bg-surface-active: #3d3d3d; /* 激活/选中背景 */
+  --bg-overlay: rgba(0, 0, 0, 0.6); /* 遮罩层 */
 
-  /* 悬浮面板容器 */
-  --panel-background: rgba(31, 31, 34, 0.87);
-  --panel-background-hover: rgba(45, 45, 49, 0.89);
-  --panel-blur: 21px;
-  --panel-border-color: rgba(255, 255, 255, 0.12);
+  /* 文本色 */
+  --text-primary: #f5f5f5; /* 主文本 (原版纯白微调) */
+  --text-secondary: #9d9d9d; /* 次级文本/说明文字 */
+  --text-tertiary: #6b6b6b; /* 禁用态/极弱文本 */
+  --text-on-accent: #ffffff; /* 强调色上的文本 */
 
-  /* 文本色阶 */
-  --text-primary: #ffffff;
-  --text-secondary: rgba(255, 255, 255, 0.66);
-  --text-tertiary: rgba(255, 255, 255, 0.46);
-  --text-disabled: rgba(255, 255, 255, 0.37);
+  /* 边框色 */
+  --border-subtle: rgba(255, 255, 255, 0.08); /* 细微边框 (常代替阴影) */
+  --border-strong: rgba(255, 255, 255, 0.15); /* 明显的分割线/边框 */
 
-  /* 功能色 */
-  --color-accent: #7df9ff;
-  --color-danger: #ff8680;
-  --color-success: #b9ff80;
-  --color-warning: #dbb048;
-
-  /* 背景层级 */
-  --bg-base: #212121;
-  --bg-card: rgba(255, 255, 255, 0.054);
-  --bg-hover-subtle: rgba(255, 255, 255, 0.062);
-  --bg-pressed-subtle: rgba(255, 255, 255, 0.041);
-
-  /* 分割线 */
-  --stroke-normal: rgba(255, 255, 255, 0.086);
+  /* 强调色 */
+  --accent-primary: #4db8f5; /* 主强调色 (原版浅蓝微调) */
+  --accent-hover: #63c5fa; /* 强调色悬停 */
 
   /* 圆角 */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 9px;
-  --radius-lg: 13px;
-  --radius-pill: 999px;
+  --radius-sm: 4px; /* 按钮、输入框、小标签 */
+  --radius-md: 8px; /* 卡片、设置项 */
+  --radius-lg: 12px; /* 大面板、弹窗 */
 
-  /* 阴影 */
-  --shadow-panel:
-    0 11px 42px rgba(0, 0, 0, 0.71), 0 2px 9px rgba(0, 0, 0, 0.42);
-  --shadow-soft: 0 5px 15px rgba(0, 0, 0, 0.44);
-
-  /* 动画时长 */
-  --duration-fast: 115ms;
-  --duration-normal: 190ms;
-  --ease-standard: ease-out;
-
-  /* 控件尺寸常量 */
-  --control-height-normal: 32px;
-  --control-height-large: 44px;
+  /* 字体 */
+  --font-family-base:
+    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+    Arial, sans-serif;
 }
 
+/* ==========================================================================
+   基础重置 & 全局样式
+   ========================================================================== */
 *,
 *::before,
 *::after {
+  box-sizing: border-box;
   margin: 0;
   padding: 0;
-  box-sizing: border-box;
 }
 
 body {
-  font-family:
-    "Segoe UI Variable Text",
-    "Segoe UI Variable",
-    "Segoe UI",
-    "Microsoft YaHei UI",
-    "Microsoft YaHei",
-    system-ui,
-    -apple-system,
-    sans-serif;
+  font-family: var(--font-family-base);
+  /* background-color: var(--bg-base); */
   color: var(--text-primary);
-  overflow: hidden;
-  user-select: none;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+  -moz-osx-font-smoothing: grayscale;
+  /* 防止在 Tauri 应用中产生横向滚动条 */
+  overflow-x: hidden;
+}
+
+/* ==========================================================================
+   自定义滚动条 (极简深色风格)
+   ========================================================================== */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #4a4a4a;
+  border-radius: 5px;
+  border: 2px solid var(--bg-base); /* 利用边框产生内边距效果 */
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #606060;
+}
+
+/* 针对特定容器（如卡片内部）的滚动条，背景色适配 */
+.scrollable-container::-webkit-scrollbar-thumb {
+  border-color: var(--bg-surface);
+}
+
+/* ==========================================================================
+   基础通用组件类 (可选，方便快速搭建)
+   ========================================================================== */
+.card-surface {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.interactive-item {
+  border-radius: var(--radius-sm);
+  transition: background-color 0.15s ease;
+  cursor: pointer;
+}
+
+.interactive-item:hover {
+  background-color: var(--bg-surface-hover);
+}
+
+.interactive-item:active {
+  background-color: var(--bg-surface-active);
 }
