@@ -20,7 +20,7 @@
         "backgroundColor": "#00000000",
         "decorations": false,
         "alwaysOnTop": true,
-        "skipTaskbar": true,
+        "skipTaskbar": false,
         "visible": false,
         "resizable": false
       },

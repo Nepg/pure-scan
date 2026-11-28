@@ -365,435 +365,6 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   display: flex;
   flex-direction: column;
 
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  box-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.4),
-    0 2px 8px rgba(0, 0, 0, 0.2);
-
-  /* 防止内部元素溢出圆角 */
-  overflow: hidden;
-  /* 确保面板自身在扫描遮罩层之上 */
-  z-index: 20;
-}
-
-/* ==========================================================================
-   标题栏 (支持拖拽)
-   ========================================================================== */
-.panel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 16px;
-  height: 48px;
-  border-bottom: 1px solid var(--border-subtle);
-  cursor: grab;
-  user-select: none;
-}
-
-.panel-header:active {
-  cursor: grabbing;
-}
-
-.title-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.panel-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.count-chip {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  background-color: var(--bg-surface-hover);
-  border-radius: 10px;
-}
-
-/* 关闭按钮 */
-.caption-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  background: transparent;
-  border: none;
-  border-radius: var(--radius-sm);
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.caption-btn:hover {
-  background-color: rgba(255, 90, 90, 0.15);
-  color: #ff5a5a;
-}
-
-.caption-btn svg {
-  width: 16px;
-  height: 16px;
-}
-
-/* ==========================================================================
-   结果列表
-   ========================================================================== */
-.result-list {
-  display: flex;
-  flex-direction: column;
-  padding: 8px 0;
-  overflow-y: auto;
-  /* 滚动条样式 (细长深色) */
-  scrollbar-width: thin;
-  scrollbar-color: #4a4a4a transparent;
-}
-
-/* 自定义滚动条以保证在各系统下表现一致 */
-.result-list::-webkit-scrollbar {
-  width: 10px;
-}
-.result-list::-webkit-scrollbar-track {
-  background: transparent;
-}
-.result-list::-webkit-scrollbar-thumb {
-  background-color: #4a4a4a;
-  border-radius: 5px;
-  border: 2px solid var(--bg-surface);
-}
-.result-list::-webkit-scrollbar-thumb:hover {
-  background-color: #606060;
-}
-
-/* ==========================================================================
-   列表项
-   ========================================================================== */
-.result-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 16px;
-  min-height: 36px;
-  transition: background-color 0.15s ease;
-}
-
-.result-item:hover {
-  background-color: var(--bg-surface-hover);
-}
-
-/* 网址样式 */
-.result-item.item-is-url .item-text {
-  color: var(--accent-primary);
-  cursor: pointer;
-}
-.result-item.item-is-url .item-text:hover {
-  text-decoration: underline;
-}
-
-/* 提示项样式 (不可选) */
-.result-item.item-hint {
-  opacity: 0.6;
-}
-.result-item.item-hint .item-text {
-  font-style: italic;
-  color: var(--text-secondary);
-}
-
-/* 文本内容截断 */
-.item-text {
-  flex: 1;
-  font-size: 13px;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* 重复项闪烁动画 */
-.item-flash-repeat {
-  animation: flash-bg 0.8s ease-out 2;
-}
-
-@keyframes flash-bg {
-  0% {
-    background-color: rgba(77, 184, 245, 0.3);
-  }
-  100% {
-    background-color: transparent;
-  }
-}
-
-/* ==========================================================================
-   复选框 (自定义样式)
-   ========================================================================== */
-.checkbox {
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  user-select: none;
-}
-
-.checkbox input {
-  display: none; /* 隐藏原生复选框 */
-}
-
-.checkbox-box {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  border: 1px solid var(--text-tertiary);
-  border-radius: 4px;
-  background-color: transparent;
-  transition: all 0.15s ease;
-}
-
-/* 悬停状态 */
-.checkbox:hover .checkbox-box {
-  border-color: var(--text-secondary);
-}
-
-/* 选中状态 */
-.checkbox input:checked + .checkbox-box {
-  background-color: var(--accent-primary);
-  border-color: var(--accent-primary);
-}
-
-/* 不确定状态 (全选处的横线) */
-.checkbox input:indeterminate + .checkbox-box {
-  background-color: var(--accent-primary);
-  border-color: var(--accent-primary);
-}
-
-/* 对号图标 */
-.checkbox-mark {
-  width: 12px;
-  height: 12px;
-  color: #ffffff;
-  stroke-width: 2;
-  opacity: 0;
-  transform: scale(0.5);
-  transition: all 0.15s cubic-bezier(0.1, 0.9, 0.2, 1);
-}
-
-.checkbox input:checked + .checkbox-box .checkbox-mark {
-  opacity: 1;
-  transform: scale(1);
-}
-
-/* 横线图标 */
-.checkbox-dash {
-  display: none;
-  width: 8px;
-  height: 2px;
-  background-color: #ffffff;
-  border-radius: 1px;
-}
-
-.checkbox input:indeterminate + .checkbox-box .checkbox-mark {
-  display: none;
-}
-.checkbox input:indeterminate + .checkbox-box .checkbox-dash {
-  display: block;
-}
-
-/* 占位空白 (用于对齐) */
-.placeholder-check {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-}
-
-/* ==========================================================================
-   单项操作按钮
-   ========================================================================== */
-.item-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  opacity: 0; /* 默认隐藏 */
-  transition: opacity 0.15s ease;
-}
-
-.result-item:hover .item-actions {
-  opacity: 1; /* 悬停列表项时显示 */
-}
-
-.icon-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  background: transparent;
-  border: none;
-  border-radius: var(--radius-sm);
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.icon-btn svg {
-  width: 16px;
-  height: 16px;
-}
-
-.icon-btn:hover {
-  background-color: var(--bg-surface-active);
-  color: var(--text-primary);
-}
-
-.icon-btn.accent:hover {
-  color: var(--accent-primary);
-}
-
-.icon-btn.danger:hover {
-  background-color: rgba(255, 90, 90, 0.15);
-  color: #ff5a5a;
-}
-
-/* ==========================================================================
-   底部操作条
-   ========================================================================== */
-.panel-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border-top: 1px solid var(--border-subtle);
-  background-color: rgba(0, 0, 0, 0.1); /* 微微下沉的视觉感 */
-}
-
-.checkbox-label {
-  font-size: 13px;
-  color: var(--text-secondary);
-  margin-left: 8px;
-}
-
-.action-btn-group {
-  display: flex;
-  gap: 8px;
-}
-
-/* 通用操作按钮 */
-.accent-btn,
-.danger-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 32px;
-  padding: 0 16px;
-  border-radius: var(--radius-sm);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  border: 1px solid transparent;
-}
-
-.accent-btn:disabled,
-.danger-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* 强调按钮 (复制) */
-.accent-btn {
-  background-color: var(--accent-primary);
-  color: var(--text-on-accent);
-}
-.accent-btn:not(:disabled):hover {
-  background-color: var(--accent-hover);
-}
-.accent-btn:not(:disabled):active {
-  transform: scale(0.96);
-}
-
-/* 危险按钮 (删除) */
-.danger-btn {
-  background-color: transparent;
-  color: var(--text-primary);
-  border-color: var(--border-subtle);
-}
-.danger-btn:not(:disabled):hover {
-  background-color: rgba(255, 90, 90, 0.15);
-  border-color: transparent;
-  color: #ff5a5a;
-}
-.danger-btn:not(:disabled):active {
-  transform: scale(0.96);
-}
-
-/* 使用绝对定位和 visibility 隐藏用于撑开宽度的幽灵文本 */
-.btn-sizer {
-  visibility: hidden;
-  height: 0;
-  overflow: hidden;
-  display: block;
-}
-
-/* 真实文本覆盖在上面 */
-.accent-btn span:first-child,
-.danger-btn span:first-child {
-  position: absolute;
-}
-
-/* ==========================================================================
-   局部 Toast
-   ========================================================================== */
-.copy-toast {
-  position: absolute;
-  z-index: 100;
-  padding: 6px 12px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-primary);
-  background-color: var(--bg-surface-active);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  pointer-events: none;
-  white-space: nowrap;
-}
-
-/* 局部 Toast 动画 */
-.fade-local-enter-active,
-.fade-local-leave-active {
-  transition:
-    opacity 0.2s ease,
-    transform 0.2s ease;
-}
-.fade-local-enter-from,
-.fade-local-leave-to {
-  opacity: 0;
-  transform: translate(-50%, 4px); /* 向下微移 */
-}
-</style>
-
-<style scoped>
-/* ==========================================================================
-   面板根容器
-   ========================================================================== */
-.result-panel {
-  position: absolute;
-  width: 520px;
-  display: flex;
-  flex-direction: column;
-
   /* 纯白面板底色 */
   background-color: var(--surface-panel);
   border: 1px solid var(--border-default);
@@ -813,7 +384,7 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   align-items: center;
   justify-content: space-between;
   padding: 0 var(--space-4);
-  height: 48px;
+  height: 52px;
   border-bottom: 1px solid var(--border-subtle);
   cursor: grab;
   user-select: none;
@@ -855,8 +426,8 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   background: transparent;
   border: none;
   border-radius: var(--radius-sm);
@@ -871,8 +442,8 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 }
 
 .caption-btn svg {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
 }
 
 /* ==========================================================================
@@ -881,7 +452,7 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 .result-list {
   display: flex;
   flex-direction: column;
-  padding: var(--space-2) 0;
+  /* padding: var(--space-2) 0; */
   /* 滚动条复用全局统一样式 */
   overflow-y: auto;
 }
@@ -894,7 +465,7 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-4);
-  min-height: 36px;
+  min-height: 52px;
   transition: background-color var(--duration-fast) var(--ease-standard);
 }
 
@@ -907,9 +478,9 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   color: var(--accent);
   cursor: pointer;
 }
-.result-item.item-is-url .item-text:hover {
+/* .result-item.item-is-url .item-text:hover {
   text-decoration: underline;
-}
+} */
 
 /* 提示项样式 (不可选) */
 .result-item.item-hint {
@@ -963,8 +534,8 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   /* 浅色模式下边框需要相对清晰 */
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-xs);
@@ -1018,8 +589,8 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 
 /* 占位空白 */
 .placeholder-check {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
 }
 
@@ -1042,19 +613,19 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 40px;
+  height: 40px;
   background: transparent;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   color: var(--text-secondary);
   cursor: pointer;
   transition: all var(--duration-fast) var(--ease-standard);
 }
 
 .icon-btn svg {
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
 }
 
 .icon-btn:hover {
@@ -1087,7 +658,7 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 .checkbox-label {
   font-size: var(--font-size-sm);
   color: var(--text-secondary);
-  margin-left: var(--space-2);
+  margin-left: var(--space-3);
 }
 
 .action-btn-group {
@@ -1102,7 +673,7 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: var(--control-height-md);
+  height: 32px;
   padding: 0 var(--space-4);
   border-radius: var(--radius-sm);
   font-size: var(--font-size-md);

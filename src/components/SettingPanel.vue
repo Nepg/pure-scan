@@ -40,10 +40,10 @@
         </label>
       </div>
     </section>
-    <div class="setting-footer">
+    <div class="setting-footer is-selectable">
       <span>version 0.1.0</span>
       <span class="dot">·</span>
-      <span>GitHub: Nepg/pure‑scan</span>
+      <span>GitHub: Nepg/pure-scan</span>
     </div>
   </div>
 </template>
@@ -167,6 +167,7 @@ onUnmounted(async () => {
   flex-direction: column;
   width: 100%;
   max-width: 680px;
+  min-height: 100vh;
   margin: 0 auto;
   padding: var(--space-6) var(--space-4);
   box-sizing: border-box;
@@ -405,10 +406,12 @@ onUnmounted(async () => {
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  margin-top: var(--space-6);
+
+  margin-top: auto;
+  padding-top: var(--space-6);
   font-size: var(--font-size-sm);
   color: var(--text-tertiary);
-  user-select: none;
+  cursor: text;
 }
 
 .dot {

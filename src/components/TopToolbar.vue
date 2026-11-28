@@ -57,6 +57,7 @@ defineEmits(["manual-select", "exit"]);
 /* ==========================================================================
    工具栏容器：顶部居中悬浮 (不透明纯白卡片)
    ========================================================================== */
+/* 工具栏容器：外层大圆角 + 阴影 */
 .top-toolbar {
   position: fixed;
   top: 24px;
@@ -66,85 +67,68 @@ defineEmits(["manual-select", "exit"]);
 
   display: flex;
   align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1);
+  padding: var(--space-1); /* 上下左右各 4px 留白 */
 
-  /* 使用纯白面板色，不透明 */
   background-color: var(--surface-panel);
-  /* 细微的边框勾勒轮廓 */
   border: 1px solid var(--border-default);
-  /* 使用全局中号阴影，使其在灰色背景遮罩上清晰悬浮 */
   box-shadow: var(--shadow-md);
-  /* 较大的圆角形成胶囊感 */
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg); /* 10px，形成完美外胶囊 */
 
   cursor: default;
 }
 
-/* ==========================================================================
-   工具按钮
-   ========================================================================== */
+/* 工具按钮：48x46 矩形 */
 .tool-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  /* 使用全局控件尺寸变量 */
-  width: var(--control-height-md);
-  height: var(--control-height-md);
+
+  width: 48px;
+  height: 46px; /* 保持你原设计的矩形比例 */
 
   background: transparent;
   border: none;
-  border-radius: var(--radius-sm);
-  /* 默认次级文本色，降低视觉干扰 */
+  border-radius: var(--radius-md); /* 7px，与外层 10px 形成黄金梯度 */
   color: var(--text-secondary);
-
   cursor: pointer;
-  /* 接入全局动效变量 */
   transition: all var(--duration-fast) var(--ease-standard);
 }
 
-/* 按钮悬停 */
+/* 悬停与按下反馈 */
 .tool-btn:hover {
   background-color: var(--surface-hover);
   color: var(--text-primary);
 }
 
-/* 按钮按下 */
 .tool-btn:active {
   background-color: var(--surface-active);
-  transform: scale(0.95);
+  transform: scale(0.96); /* 配合矩形，按下缩小的回弹感更干脆 */
 }
 
-/* SVG 图标 */
+/* 图标大小 */
 .tool-btn svg {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
 }
 
-/* ==========================================================================
-   危险操作按钮 (退出)
-   ========================================================================== */
+/* 危险操作（退出）的专属颜色 */
 .tool-btn.danger:hover {
-  /* 浅色模式下的危险提示：极淡的红底配深红图标 */
   background-color: var(--danger-subtle);
   color: var(--danger);
 }
 
 .tool-btn.danger:active {
   background-color: var(--danger-subtle);
-  /* 按下时颜色再深一点点 */
   filter: brightness(0.95);
 }
 
-/* ==========================================================================
-   分割线
-   ========================================================================== */
+/* 拉长的分割线 */
 .divider {
   width: 1px;
-  height: 16px;
+  height: 24px; /* 24px 在 46px 高度里显得非常优雅 */
   background-color: var(--border-default);
   margin: 0 var(--space-1);
   pointer-events: none;

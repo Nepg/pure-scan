@@ -261,7 +261,6 @@ const handleRightClick = (e) => {
 };
 
 const initScan = async () => {
-  console.log("initScan");
   resultList.value = [];
   Object.assign(selectionBox, { x: 0, y: 0, width: 0, height: 0 });
   showSelection.value = false;
