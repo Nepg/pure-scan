@@ -783,6 +783,7 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   transform: translate(-50%, 4px); /* 向下微移 */
 }
 </style>
+
 <style scoped>
 /* ==========================================================================
    面板根容器
@@ -793,17 +794,15 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   display: flex;
   flex-direction: column;
 
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  /* 纯白面板底色 */
+  background-color: var(--surface-panel);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
-  box-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.4),
-    0 2px 8px rgba(0, 0, 0, 0.2);
+  /* 使用全局大阴影，在灰色遮罩上干净地浮起 */
+  box-shadow: var(--shadow-lg);
 
-  /* 防止内部元素溢出圆角 */
   overflow: hidden;
-  /* 确保面板自身在扫描遮罩层之上 */
-  z-index: 20;
+  z-index: var(--z-panel);
 }
 
 /* ==========================================================================
@@ -813,7 +812,7 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 16px;
+  padding: 0 var(--space-4);
   height: 48px;
   border-bottom: 1px solid var(--border-subtle);
   cursor: grab;
@@ -827,27 +826,28 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 .title-group {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .panel-title {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
   color: var(--text-primary);
 }
 
+/* 数量标签 */
 .count-chip {
   display: flex;
   align-items: center;
   justify-content: center;
   min-width: 20px;
   height: 20px;
-  padding: 0 6px;
-  font-size: 12px;
-  font-weight: 600;
+  padding: 0 var(--space-2);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
   color: var(--text-secondary);
-  background-color: var(--bg-surface-hover);
-  border-radius: 10px;
+  background-color: var(--neutral-100);
+  border-radius: var(--radius-full);
 }
 
 /* 关闭按钮 */
@@ -862,12 +862,12 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all var(--duration-fast) var(--ease-standard);
 }
 
 .caption-btn:hover {
-  background-color: rgba(255, 90, 90, 0.15);
-  color: #ff5a5a;
+  background-color: var(--danger-subtle);
+  color: var(--danger);
 }
 
 .caption-btn svg {
@@ -881,27 +881,9 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 .result-list {
   display: flex;
   flex-direction: column;
-  padding: 8px 0;
+  padding: var(--space-2) 0;
+  /* 滚动条复用全局统一样式 */
   overflow-y: auto;
-  /* 滚动条样式 (细长深色) */
-  scrollbar-width: thin;
-  scrollbar-color: #4a4a4a transparent;
-}
-
-/* 自定义滚动条以保证在各系统下表现一致 */
-.result-list::-webkit-scrollbar {
-  width: 10px;
-}
-.result-list::-webkit-scrollbar-track {
-  background: transparent;
-}
-.result-list::-webkit-scrollbar-thumb {
-  background-color: #4a4a4a;
-  border-radius: 5px;
-  border: 2px solid var(--bg-surface);
-}
-.result-list::-webkit-scrollbar-thumb:hover {
-  background-color: #606060;
 }
 
 /* ==========================================================================
@@ -910,19 +892,19 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 .result-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 16px;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
   min-height: 36px;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--duration-fast) var(--ease-standard);
 }
 
 .result-item:hover {
-  background-color: var(--bg-surface-hover);
+  background-color: var(--surface-hover);
 }
 
 /* 网址样式 */
 .result-item.item-is-url .item-text {
-  color: var(--accent-primary);
+  color: var(--accent);
   cursor: pointer;
 }
 .result-item.item-is-url .item-text:hover {
@@ -931,17 +913,17 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 
 /* 提示项样式 (不可选) */
 .result-item.item-hint {
-  opacity: 0.6;
+  opacity: 0.7;
 }
 .result-item.item-hint .item-text {
   font-style: italic;
-  color: var(--text-secondary);
+  color: var(--text-tertiary);
 }
 
 /* 文本内容截断 */
 .item-text {
   flex: 1;
-  font-size: 13px;
+  font-size: var(--font-size-md);
   color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -955,7 +937,7 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 
 @keyframes flash-bg {
   0% {
-    background-color: rgba(77, 184, 245, 0.3);
+    background-color: var(--accent-subtle);
   }
   100% {
     background-color: transparent;
@@ -963,7 +945,7 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 }
 
 /* ==========================================================================
-   复选框 (自定义样式)
+   复选框 (自定义浅色样式)
    ========================================================================== */
 .checkbox {
   display: flex;
@@ -973,7 +955,7 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 }
 
 .checkbox input {
-  display: none; /* 隐藏原生复选框 */
+  display: none;
 }
 
 .checkbox-box {
@@ -983,10 +965,11 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   justify-content: center;
   width: 16px;
   height: 16px;
-  border: 1px solid var(--text-tertiary);
-  border-radius: 4px;
-  background-color: transparent;
-  transition: all 0.15s ease;
+  /* 浅色模式下边框需要相对清晰 */
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  background-color: var(--surface-panel);
+  transition: all var(--duration-fast) var(--ease-standard);
 }
 
 /* 悬停状态 */
@@ -994,27 +977,22 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   border-color: var(--text-secondary);
 }
 
-/* 选中状态 */
-.checkbox input:checked + .checkbox-box {
-  background-color: var(--accent-primary);
-  border-color: var(--accent-primary);
-}
-
-/* 不确定状态 (全选处的横线) */
+/* 选中/半选状态 */
+.checkbox input:checked + .checkbox-box,
 .checkbox input:indeterminate + .checkbox-box {
-  background-color: var(--accent-primary);
-  border-color: var(--accent-primary);
+  background-color: var(--accent);
+  border-color: var(--accent);
 }
 
 /* 对号图标 */
 .checkbox-mark {
   width: 12px;
   height: 12px;
-  color: #ffffff;
-  stroke-width: 2;
+  color: var(--neutral-0);
+  stroke-width: 2.5;
   opacity: 0;
   transform: scale(0.5);
-  transition: all 0.15s cubic-bezier(0.1, 0.9, 0.2, 1);
+  transition: all var(--duration-fast) var(--ease-standard);
 }
 
 .checkbox input:checked + .checkbox-box .checkbox-mark {
@@ -1022,12 +1000,12 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   transform: scale(1);
 }
 
-/* 横线图标 */
+/* 半选横线 */
 .checkbox-dash {
   display: none;
   width: 8px;
   height: 2px;
-  background-color: #ffffff;
+  background-color: var(--neutral-0);
   border-radius: 1px;
 }
 
@@ -1038,7 +1016,7 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   display: block;
 }
 
-/* 占位空白 (用于对齐) */
+/* 占位空白 */
 .placeholder-check {
   width: 16px;
   height: 16px;
@@ -1051,13 +1029,13 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 .item-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
-  opacity: 0; /* 默认隐藏 */
-  transition: opacity 0.15s ease;
+  gap: var(--space-1);
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-standard);
 }
 
 .result-item:hover .item-actions {
-  opacity: 1; /* 悬停列表项时显示 */
+  opacity: 1;
 }
 
 .icon-btn {
@@ -1071,7 +1049,7 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all var(--duration-fast) var(--ease-standard);
 }
 
 .icon-btn svg {
@@ -1080,17 +1058,18 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 }
 
 .icon-btn:hover {
-  background-color: var(--bg-surface-active);
+  background-color: var(--surface-active);
   color: var(--text-primary);
 }
 
 .icon-btn.accent:hover {
-  color: var(--accent-primary);
+  color: var(--accent);
+  background-color: var(--accent-subtle);
 }
 
 .icon-btn.danger:hover {
-  background-color: rgba(255, 90, 90, 0.15);
-  color: #ff5a5a;
+  background-color: var(--danger-subtle);
+  color: var(--danger);
 }
 
 /* ==========================================================================
@@ -1100,20 +1079,20 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
   border-top: 1px solid var(--border-subtle);
-  background-color: rgba(0, 0, 0, 0.1); /* 微微下沉的视觉感 */
+  background-color: var(--neutral-25); /* 极浅灰底，与列表区微做区分 */
 }
 
 .checkbox-label {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--text-secondary);
-  margin-left: 8px;
+  margin-left: var(--space-2);
 }
 
 .action-btn-group {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* 通用操作按钮 */
@@ -1123,13 +1102,13 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 32px;
-  padding: 0 16px;
+  height: var(--control-height-md);
+  padding: 0 var(--space-4);
   border-radius: var(--radius-sm);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all var(--duration-fast) var(--ease-standard);
   border: 1px solid transparent;
 }
 
@@ -1141,32 +1120,33 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 
 /* 强调按钮 (复制) */
 .accent-btn {
-  background-color: var(--accent-primary);
-  color: var(--text-on-accent);
+  background-color: var(--accent);
+  color: var(--neutral-0);
 }
 .accent-btn:not(:disabled):hover {
   background-color: var(--accent-hover);
 }
 .accent-btn:not(:disabled):active {
-  transform: scale(0.96);
+  background-color: var(--accent-active);
+  transform: scale(0.97);
 }
 
-/* 危险按钮 (删除) */
+/* 危险按钮 (删除) - 浅色模式下使用描边样式更干净 */
 .danger-btn {
   background-color: transparent;
   color: var(--text-primary);
-  border-color: var(--border-subtle);
+  border-color: var(--border-default);
 }
 .danger-btn:not(:disabled):hover {
-  background-color: rgba(255, 90, 90, 0.15);
+  background-color: var(--danger-subtle);
   border-color: transparent;
-  color: #ff5a5a;
+  color: var(--danger);
 }
 .danger-btn:not(:disabled):active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
-/* 使用绝对定位和 visibility 隐藏用于撑开宽度的幽灵文本 */
+/* 防抖动幽灵文本 */
 .btn-sizer {
   visibility: hidden;
   height: 0;
@@ -1174,7 +1154,6 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   display: block;
 }
 
-/* 真实文本覆盖在上面 */
 .accent-btn span:first-child,
 .danger-btn span:first-child {
   position: absolute;
@@ -1185,29 +1164,28 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
    ========================================================================== */
 .copy-toast {
   position: absolute;
-  z-index: 100;
-  padding: 6px 12px;
-  font-size: 12px;
-  font-weight: 500;
+  z-index: var(--z-toast);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--text-primary);
-  background-color: var(--bg-surface-active);
-  border: 1px solid var(--border-strong);
+  background-color: var(--surface-panel);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-md);
   pointer-events: none;
   white-space: nowrap;
 }
 
-/* 局部 Toast 动画 */
 .fade-local-enter-active,
 .fade-local-leave-active {
   transition:
-    opacity 0.2s ease,
-    transform 0.2s ease;
+    opacity var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
 }
 .fade-local-enter-from,
 .fade-local-leave-to {
   opacity: 0;
-  transform: translate(-50%, 4px); /* 向下微移 */
+  transform: translate(-50%, 4px);
 }
 </style>

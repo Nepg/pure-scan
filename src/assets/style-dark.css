@@ -1,0 +1,273 @@
+/* ==========================================================================
+   全局变量与基础样式（深色）
+   引用方式：var(--xxx)
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* ---------- 字体 ---------- */
+  --font-sans:
+    system-ui, "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC",
+    sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+
+  --font-size-xs: 11px;
+  --font-size-sm: 12px;
+  --font-size-md: 13px;
+  --font-size-lg: 15px;
+  --font-size-xl: 17px;
+
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-loose: 1.7;
+
+  /* ---------- 中性色阶 (反向映射：0最暗，900最亮) ---------- */
+  --neutral-0: #1a1a1a; /* 极深灰背景 */
+  --neutral-25: #1f1f1f;
+  --neutral-50: #242424;
+  --neutral-100: #2a2a2a;
+  --neutral-200: #333333;
+  --neutral-300: #444444;
+  --neutral-400: #666666;
+  --neutral-500: #888888;
+  --neutral-600: #a0a0a0;
+  --neutral-700: #c0c0c0;
+  --neutral-800: #e0e0e0;
+  --neutral-900: #f5f5f5; /* 最亮文本 */
+
+  /* ---------- 表面 (利用亮度差异构建层级) ---------- */
+  --surface-canvas: var(--neutral-0);
+  --surface-panel: var(--neutral-50); /* 卡片、弹窗底色 */
+  --surface-raised: var(--neutral-100); /* 输入框、下拉菜单 */
+  --surface-sunken: #151515; /* 凹陷区域 */
+  --surface-hover: var(--neutral-200); /* 悬停背景 */
+  --surface-active: var(--neutral-300); /* 按下背景 */
+  --surface-scrim: rgba(0, 0, 0, 0.65); /* 全屏遮罩(比浅色版更重) */
+
+  /* ---------- 文本 ---------- */
+  --text-primary: var(--neutral-900);
+  --text-secondary: var(--neutral-600);
+  --text-tertiary: var(--neutral-500);
+  --text-disabled: var(--neutral-400);
+  --text-inverse: var(--neutral-0);
+  --text-link: var(--accent);
+
+  /* ---------- 描边 (深色下推荐使用半透明白) ---------- */
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-default: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.2);
+
+  /* ---------- 强调色 (提亮以保持对比度) ---------- */
+  --accent: #4db8f5; /* 纯净天蓝 */
+  --accent-hover: #63c5fa;
+  --accent-active: #38a3e0;
+  --accent-subtle: rgba(77, 184, 245, 0.15); /* 用于选中项微亮背景 */
+  --accent-text: #4db8f5;
+
+  /* ---------- 状态色 (深色版需提亮) ---------- */
+  --danger: #ff6b6b;
+  --danger-hover: #ff8585;
+  --danger-subtle: rgba(255, 107, 107, 0.15);
+
+  --success: #4ade80;
+  --success-subtle: rgba(74, 222, 128, 0.15);
+
+  --warning: #fbbf24;
+  --warning-subtle: rgba(251, 191, 36, 0.15);
+
+  /* ---------- 间距 ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+
+  /* ---------- 圆角 ---------- */
+  --radius-xs: 3px;
+  --radius-sm: 5px;
+  --radius-md: 7px;
+  --radius-lg: 10px;
+  --radius-full: 999px;
+
+  /* ---------- 控件尺寸 ---------- */
+  --control-height-sm: 26px;
+  --control-height-md: 32px;
+  --control-height-lg: 38px;
+
+  /* ---------- 阴影 (深色模式下阴影需加重且扩大范围) ---------- */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 0 1px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.4);
+  --shadow-focus: 0 0 0 2px rgba(77, 184, 245, 0.4);
+
+  /* ---------- 动效 ---------- */
+  --duration-fast: 90ms;
+  --duration-base: 160ms;
+  --duration-slow: 240ms;
+  --ease-standard: cubic-bezier(0.2, 0.9, 0.3, 1);
+  --ease-out: cubic-bezier(0.1, 0.8, 0.2, 1);
+
+  /* ---------- 层级 ---------- */
+  --z-overlay: 100;
+  --z-panel: 200;
+  --z-toast: 300;
+}
+
+/* ==========================================================================
+   基础样式
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-normal);
+  line-height: var(--line-height-normal);
+  color: var(--text-primary);
+  /* background-color: var(--surface-canvas); */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  user-select: none;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+figure,
+blockquote {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+button,
+input,
+select,
+textarea {
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+  color: var(--text-disabled);
+}
+
+img,
+svg,
+video {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: var(--text-link);
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+
+a:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+::selection {
+  background: var(--accent-subtle);
+  color: var(--accent);
+}
+
+/* 允许选中的区域：识别结果、输入框等 */
+input,
+textarea,
+[contenteditable="true"],
+.is-selectable {
+  user-select: text;
+}
+
+/* 细滚动条 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--neutral-400) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--neutral-300);
+  background-clip: content-box;
+  border: 2px solid transparent;
+  border-radius: var(--radius-full);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--neutral-400);
+  background-clip: content-box;
+  border: 2px solid transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

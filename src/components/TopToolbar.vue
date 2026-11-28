@@ -52,33 +52,32 @@
 import { t } from "../locales/index.js";
 defineEmits(["manual-select", "exit"]);
 </script>
+
 <style scoped>
 /* ==========================================================================
-   工具栏容器：顶部居中悬浮胶囊
+   工具栏容器：顶部居中悬浮 (不透明纯白卡片)
    ========================================================================== */
 .top-toolbar {
   position: fixed;
   top: 24px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 50; /* 确保在遮罩之上 */
+  z-index: 50;
 
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 6px;
+  gap: var(--space-1);
+  padding: var(--space-1);
 
-  background-color: var(--bg-surface);
-  /* 增加轻微的毛玻璃和透明度，让背景有一点透出，更显轻盈 */
-  background-color: rgba(40, 40, 40, 0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  /* 使用纯白面板色，不透明 */
+  background-color: var(--surface-panel);
+  /* 细微的边框勾勒轮廓 */
+  border: 1px solid var(--border-default);
+  /* 使用全局中号阴影，使其在灰色背景遮罩上清晰悬浮 */
+  box-shadow: var(--shadow-md);
+  /* 较大的圆角形成胶囊感 */
+  border-radius: var(--radius-md);
 
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg); /* 大圆角形成胶囊形状 */
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
-
-  /* 防止拖拽选区的行为干扰到工具栏 */
   cursor: default;
 }
 
@@ -89,31 +88,34 @@ defineEmits(["manual-select", "exit"]);
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  /* 使用全局控件尺寸变量 */
+  width: var(--control-height-md);
+  height: var(--control-height-md);
 
   background: transparent;
   border: none;
   border-radius: var(--radius-sm);
-  color: var(--text-secondary); /* 默认次级文本色，弱化视觉重量 */
+  /* 默认次级文本色，降低视觉干扰 */
+  color: var(--text-secondary);
 
   cursor: pointer;
-  transition: all 0.15s ease;
+  /* 接入全局动效变量 */
+  transition: all var(--duration-fast) var(--ease-standard);
 }
 
 /* 按钮悬停 */
 .tool-btn:hover {
-  background-color: var(--bg-surface-hover);
+  background-color: var(--surface-hover);
   color: var(--text-primary);
 }
 
 /* 按钮按下 */
 .tool-btn:active {
-  background-color: var(--bg-surface-active);
+  background-color: var(--surface-active);
   transform: scale(0.95);
 }
 
-/* SVG 图标尺寸自适应 */
+/* SVG 图标 */
 .tool-btn svg {
   width: 18px;
   height: 18px;
@@ -126,13 +128,15 @@ defineEmits(["manual-select", "exit"]);
    危险操作按钮 (退出)
    ========================================================================== */
 .tool-btn.danger:hover {
-  /* 使用低透明度的柔和红色，契合深色模式，避免过于刺眼 */
-  background-color: rgba(255, 90, 90, 0.15);
-  color: #ff5a5a;
+  /* 浅色模式下的危险提示：极淡的红底配深红图标 */
+  background-color: var(--danger-subtle);
+  color: var(--danger);
 }
 
 .tool-btn.danger:active {
-  background-color: rgba(255, 90, 90, 0.25);
+  background-color: var(--danger-subtle);
+  /* 按下时颜色再深一点点 */
+  filter: brightness(0.95);
 }
 
 /* ==========================================================================
@@ -141,9 +145,8 @@ defineEmits(["manual-select", "exit"]);
 .divider {
   width: 1px;
   height: 16px;
-  background-color: var(--border-strong);
-  margin: 0 4px;
-  /* 分割线同样不响应鼠标事件 */
+  background-color: var(--border-default);
+  margin: 0 var(--space-1);
   pointer-events: none;
 }
 </style>

@@ -157,6 +157,7 @@ onUnmounted(async () => {
   }
 });
 </script>
+
 <style scoped>
 /* ==========================================================================
    根容器与布局
@@ -165,31 +166,33 @@ onUnmounted(async () => {
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 680px; /* 限制最大宽度，保证阅读体验 */
+  max-width: 680px;
   margin: 0 auto;
-  padding: 32px 24px;
+  padding: var(--space-6) var(--space-4);
   box-sizing: border-box;
   color: var(--text-primary);
-  font-family: var(--font-family-base);
+  font-family: var(--font-sans);
 }
 
 /* ==========================================================================
    头部标题区
    ========================================================================== */
 .settings-header {
-  margin-bottom: 24px;
+  margin-bottom: var(--space-6);
+  padding: 0 var(--space-1);
 }
 
 .header-text h1 {
-  margin: 0 0 8px 0;
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: -0.5px;
+  margin: 0 0 var(--space-1) 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  letter-spacing: -0.2px;
 }
 
 .header-desc {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--text-secondary);
 }
 
@@ -199,10 +202,14 @@ onUnmounted(async () => {
 .setting-group {
   display: flex;
   flex-direction: column;
-  background-color: var(--bg-surface);
+  /* 使用纯白面板色，形成干净的卡片 */
+  background-color: var(--surface-panel);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
+  /* 裁剪内部溢出，保证圆角完美 */
   overflow: hidden;
+  /* 极轻微的阴影增加立体感 */
+  box-shadow: var(--shadow-sm);
 }
 
 /* ==========================================================================
@@ -212,10 +219,10 @@ onUnmounted(async () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 20px;
+  padding: var(--space-4) var(--space-5);
   min-height: 72px;
   box-sizing: border-box;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--duration-fast) var(--ease-standard);
 }
 
 /* 分割线 (除最后一项外) */
@@ -225,25 +232,25 @@ onUnmounted(async () => {
 
 /* 鼠标悬停时微微提亮背景 */
 .setting-item:hover {
-  background-color: var(--bg-surface-hover);
+  background-color: var(--surface-hover);
 }
 
 /* 信息区 */
 .setting-info {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding-right: 24px;
+  gap: var(--space-1);
+  padding-right: var(--space-5);
 }
 
 .setting-title {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
   color: var(--text-primary);
 }
 
 .setting-desc {
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   color: var(--text-secondary);
 }
 
@@ -260,24 +267,30 @@ onUnmounted(async () => {
 /* 快捷键输入框 */
 .hotkey-input {
   width: 140px;
-  height: 32px;
-  padding: 0 12px;
-  background-color: var(--bg-base);
-  border: 1px solid var(--border-subtle);
+  height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  /* 使用略微下沉的底色，强调输入区域 */
+  background-color: var(--neutral-50);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
   color: var(--text-primary);
-  font-size: 13px;
-  font-family:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; /* 等宽字体展示快捷键 */
+  font-size: var(--font-size-sm);
+  font-family: var(--font-mono); /* 等宽字体展示快捷键 */
   text-align: center;
   outline: none;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all var(--duration-base) var(--ease-standard);
+}
+
+.hotkey-input:hover {
+  border-color: var(--border-strong);
 }
 
 .hotkey-input:focus {
-  border-color: var(--accent-primary);
-  box-shadow: 0 0 0 2px rgba(77, 184, 245, 0.2); /* 聚焦时的发光环 */
+  background-color: var(--surface-panel);
+  border-color: var(--accent);
+  /* 使用全局定义的高亮光圈 */
+  box-shadow: var(--shadow-focus);
   cursor: text;
 }
 
@@ -286,16 +299,16 @@ onUnmounted(async () => {
   position: absolute;
   top: 100%;
   right: 0;
-  margin-top: 6px;
-  padding: 4px 8px;
-  font-size: 12px;
-  color: #ff5a5a;
-  background-color: rgba(255, 90, 90, 0.1);
-  border: 1px solid rgba(255, 90, 90, 0.2);
-  border-radius: var(--radius-sm);
+  margin-top: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-xs);
+  color: var(--danger);
+  background-color: var(--danger-subtle);
+  border: 1px solid rgba(195, 42, 30, 0.2); /* 使用极淡的危险色边框 */
+  border-radius: var(--radius-xs);
   white-space: nowrap;
   pointer-events: none;
-  animation: tooltip-fade-in 0.2s ease-out;
+  animation: tooltip-fade-in var(--duration-base) var(--ease-out);
   z-index: 10;
 }
 
@@ -311,7 +324,7 @@ onUnmounted(async () => {
 }
 
 /* ==========================================================================
-   开关组件 (Switch)
+   开关组件 (Switch) - 干净的物理质感
    ========================================================================== */
 .switch {
   position: relative;
@@ -334,10 +347,11 @@ onUnmounted(async () => {
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: transparent;
-  border: 1px solid var(--text-tertiary);
-  border-radius: 10px;
-  transition: all 0.2s cubic-bezier(0.1, 0.9, 0.2, 1);
+  /* 浅色模式下未开启状态：灰白底色+清晰的边框 */
+  background-color: var(--neutral-200);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  transition: all var(--duration-base) var(--ease-standard);
 }
 
 /* 滑块 */
@@ -347,33 +361,37 @@ onUnmounted(async () => {
   left: 3px;
   width: 12px;
   height: 12px;
-  background-color: var(--text-secondary);
+  background-color: var(--surface-panel);
   border-radius: 50%;
-  transition: all 0.2s cubic-bezier(0.1, 0.9, 0.2, 1);
+  /* 给滑块加一点极小的阴影，增加悬浮感 */
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+  transition: all var(--duration-base) var(--ease-out);
 }
 
 /* 悬停状态 */
 .switch:hover .track {
-  border-color: var(--text-secondary);
-}
-.switch:hover .thumb {
-  background-color: var(--text-primary);
+  border-color: var(--text-tertiary);
 }
 
 /* 选中状态 */
 .switch input:checked + .track {
-  background-color: var(--accent-primary);
-  border-color: var(--accent-primary);
+  background-color: var(--accent);
+  border-color: var(--accent);
 }
 
 .switch input:checked + .track .thumb {
-  background-color: #ffffff;
+  background-color: var(--neutral-0);
   transform: translateX(20px);
 }
 
-/* 按下时的微小缩放反馈 */
+/* 聚焦状态 (无障碍键盘导航) */
+.switch input:focus-visible + .track {
+  box-shadow: var(--shadow-focus);
+}
+
+/* 按下时的物理拉伸反馈 */
 .switch:active .thumb {
-  width: 14px; /* 滑块拉长一点效果 */
+  width: 14px;
 }
 .switch input:checked:active + .track .thumb {
   transform: translateX(18px);
@@ -386,15 +404,15 @@ onUnmounted(async () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  margin-top: 32px;
-  font-size: 12px;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+  font-size: var(--font-size-sm);
   color: var(--text-tertiary);
   user-select: none;
 }
 
 .dot {
-  font-size: 14px;
+  font-size: var(--font-size-lg);
   line-height: 1;
   position: relative;
   top: -1px;
