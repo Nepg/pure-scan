@@ -30,6 +30,7 @@ tauri-plugin-clipboard-manager = "2"
 # 截图与图像
 xcap = "0.9.10"
 image = { version = "0.25", default-features = false, features = ["jpeg"] }
+rxing = { version = "0.6", features = ["image"] }
 base64 = "0.22"
 
 [features]
