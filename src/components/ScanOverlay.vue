@@ -74,11 +74,23 @@ async function exitScanSession() {
   clearTimeout(toastTimer);
   toastMsg.value = "";
   toastStyle.value = {};
+
+  // 交互状态
   isSelecting.value = false;
   showSelection.value = false;
   Object.assign(selectionBox, { x: 0, y: 0, width: 0, height: 0 });
+
+  // 截图状态
   screenReady.value = false;
   screenImage.value = "";
+
+  // ⭐ 会话结果与面板状态（之前漏的）
+  resultList.value = [];
+  isPanelDetached.value = false;
+  isDraggingPanel.value = false;
+  panelPosition.x = 0;
+  panelPosition.y = 0;
+
   await invoke("hide_scan_window");
 }
 
