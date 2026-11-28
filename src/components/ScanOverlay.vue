@@ -412,7 +412,7 @@ onBeforeUnmount(() => {
 
 .mask-seg {
   /* 使用全局缓动函数，让框选时的边缘变化更丝滑 */
-  transition: all var(--duration-fast) var(--ease-standard);
+  /* transition: all var(--duration-fast) var(--ease-standard); */
 }
 
 .dark-mask {

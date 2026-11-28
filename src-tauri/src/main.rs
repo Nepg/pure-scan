@@ -240,6 +240,7 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     let menu = Menu::with_items(app, &[&scan_item, &settings_item, &quit_item])?;
 
     TrayIconBuilder::new()
+        .tooltip("PureScan")
         .icon(app.default_window_icon().unwrap().clone())
         .menu(&menu)
         .show_menu_on_left_click(false)
