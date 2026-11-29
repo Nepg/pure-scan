@@ -16,7 +16,8 @@ export async function scanImageFromCanvas(canvas) {
     // 注意：为了 Tauri 序列化稳定，把 Uint8ClampedArray 转成普通 Array
     const dataArray = Array.from(imageData.data);
 
-    const resultText = await invoke("scan_qr_from_image_data", {
+    // 改名成 result，因为现在拿到的不是文本了，是对象
+    const result = await invoke("scan_qr_from_image_data", {
       imageData: dataArray,
       width: canvas.width,
       height: canvas.height,
@@ -24,7 +25,8 @@ export async function scanImageFromCanvas(canvas) {
 
     return {
       success: true,
-      dataList: [resultText],
+      // 提取 result.text 存入数组
+      dataList: [result],
     };
   } catch (err) {
     // Rust 端抛出错误（比如 "未识别到二维码" 或 "解码失败"）

@@ -220,7 +220,7 @@ const resultsWithType = computed(() => {
   return props.results.map((item) => {
     return {
       ...item,
-      type: item.isHint ? "" : getTypeClass(item.text),
+      type: item.isHint ? "" : getTypeClass(item),
     };
   });
 });
@@ -320,8 +320,15 @@ const handleDeleteSelected = () => {
   selectedIndexes.value = [];
 };
 
-const getTypeClass = (rawText) => {
+const getTypeClass = (item) => {
+  const rawText = item.text;
   if (!rawText) return "text";
+
+  //  优先判断：只要格式不是二维码，全部当条形码处理！
+  if (item.format && !["QR_CODE", "QrCode", "QRCode"].includes(item.format)) {
+    return "barcode";
+  }
+
   const text = String(rawText).trim();
   const str = text.toUpperCase();
 
@@ -529,12 +536,20 @@ watch(
 }
 .type-dot {
   display: inline-block;
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   margin-right: 6px;
   vertical-align: middle;
   flex-shrink: 0;
+}
+
+/* 条形码专属（长方形） */
+.type-dot.barcode {
+  background-color: #facc15;
+  border-radius: 0;
+  width: 7px; /* 拉长一点，像个微缩版的条形码 */
+  height: 5px; /* 和圆点保持等高，视觉上更加平衡 */
 }
 
 /* 网址 - 品牌蓝 */

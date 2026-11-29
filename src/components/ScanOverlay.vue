@@ -167,16 +167,25 @@ async function handleMouseUp() {
   try {
     const scanRet = await scanSelectionArea();
     if (scanRet.success && scanRet.dataList.length > 0) {
-      for (const newText of scanRet.dataList) {
+      // 这里接收的是对象 newItem
+      for (const newItem of scanRet.dataList) {
+        // 用 newItem.text 去比对
         const existIndex = resultList.value.findIndex(
-          (item) => item.text === newText,
+          (item) => item.text === newItem.text,
         );
+
         if (existIndex === -1) {
           if (resultList.value.length >= MAX_RESULT_COUNT) {
             showToast(t("toastResultMax"), selX, selY, selW, selH);
             continue;
           }
-          resultList.value.push({ text: newText, isHint: false });
+
+          // 存入新对象
+          resultList.value.push({
+            text: newItem.text,
+            format: newItem.format,
+            isHint: false,
+          });
         } else {
           showToast(t("toastDuplicateResult"), selX, selY, selW, selH);
           const existItem = resultList.value[existIndex];
