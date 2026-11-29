@@ -59,7 +59,7 @@ pub fn capture_screen(app: tauri::AppHandle) -> Result<String, String> {
     let image = target_monitor.capture_image().map_err(|e| e.to_string())?;
     let rgb = image::DynamicImage::ImageRgba8(image).to_rgb8();
     let mut buffer = Vec::new();
-    let encoder = JpegEncoder::new_with_quality(std::io::Cursor::new(&mut buffer), 80);
+    let encoder = JpegEncoder::new_with_quality(std::io::Cursor::new(&mut buffer), 90);
     image::DynamicImage::ImageRgb8(rgb)
         .write_with_encoder(encoder)
         .map_err(|e| e.to_string())?;
