@@ -209,10 +209,6 @@ async function scanSelectionArea() {
     return { success: false, dataList: [] };
   }
 
-  const img = new Image();
-  img.src = screenImage.value;
-  await new Promise((resolve) => (img.onload = resolve));
-
   const x = Math.min(selectionBox.x, selectionBox.x + selectionBox.width);
   const y = Math.min(selectionBox.y, selectionBox.y + selectionBox.height);
   const w = Math.abs(selectionBox.width);
@@ -222,29 +218,35 @@ async function scanSelectionArea() {
     return { success: false, dataList: [] };
   }
 
-  // 【新版优点】DPI 物理像素与 CSS 像素换算
+  // 计算 DPI 缩放比例（你的原图是物理像素，框选是 CSS 像素）
+  const img = new Image();
+  img.src = screenImage.value;
+  await new Promise((resolve) => (img.onload = resolve));
   const sx = img.naturalWidth / window.innerWidth;
   const sy = img.naturalHeight / window.innerHeight;
 
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(w * sx);
-  canvas.height = Math.round(h * sy);
+  try {
+    // 👇 直接把原图和物理坐标扔给 Rust
+    const result = await invoke("scan_region_from_screen", {
+      imageBase64: screenImage.value,
+      x: Math.round(x * sx),
+      y: Math.round(y * sy),
+      width: Math.round(w * sx),
+      height: Math.round(h * sy),
+    });
 
-  canvas
-    .getContext("2d")
-    .drawImage(
-      img,
-      x * sx,
-      y * sy,
-      w * sx,
-      h * sy,
-      0,
-      0,
-      canvas.width,
-      canvas.height,
-    );
-
-  return scanImageFromCanvas(canvas);
+    return {
+      success: true,
+      dataList: [result],
+    };
+  } catch (err) {
+    console.error("识别失败:", err);
+    return {
+      success: false,
+      dataList: [],
+      message: typeof err === "string" ? err : "未识别到内容",
+    };
+  }
 }
 
 const handleMouseMove = (e) => {

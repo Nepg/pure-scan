@@ -22,6 +22,7 @@ pub fn run() {
             commands::capture_screen,
             commands::show_scan_window,
             commands::hide_scan_window,
+            commands::scan_region_from_screen,
             commands::show_window,
             commands::update_global_shortcut,
             commands::temp_unregister_hotkey,

@@ -2,8 +2,44 @@ use base64::Engine as _;
 use image::codecs::jpeg::JpegEncoder;
 use tauri::{Emitter, Manager};
 
-use crate::shortcut;
+use crate::{qr, shortcut}; // 引入 qr 模块
 
+// 接收原图和坐标，直接在 Rust 裁剪并识别
+#[tauri::command]
+pub fn scan_region_from_screen(
+    image_base64: String,
+    x: u32,
+    y: u32,
+    width: u32,
+    height: u32,
+) -> Result<qr::ScanResult, String> {
+    // 1. 解析 Base64 为 Image
+    let base64_str = image_base64.split(',').last().unwrap_or("");
+    let img_bytes = base64::engine::general_purpose::STANDARD
+        .decode(base64_str)
+        .map_err(|e| format!("Base64 解码失败: {}", e))?;
+    let img = image::load_from_memory(&img_bytes).map_err(|e| format!("图像加载失败: {}", e))?;
+
+    // 2. 防止越界，安全裁剪
+    let img_w = img.width();
+    let img_h = img.height();
+    if x >= img_w || y >= img_h {
+        return Err("坐标超出图像范围".to_string());
+    }
+    let crop_w = width.min(img_w - x);
+    let crop_h = height.min(img_h - y);
+    println!(
+        "原图尺寸: {}x{}, 裁剪坐标: ({},{}) 裁剪尺寸: {}x{}",
+        img_w, img_h, x, y, crop_w, crop_h
+    );
+    let cropped = img.crop_imm(x, y, crop_w, crop_h);
+
+    // 3. 转成 RGBA 字节数组
+    let rgba_bytes = cropped.to_rgba8().into_raw();
+
+    // 4. 交给 qr.rs 去识别
+    qr::scan_qr_from_image_data(rgba_bytes, crop_w, crop_h)
+}
 #[tauri::command]
 pub fn capture_screen(app: tauri::AppHandle) -> Result<String, String> {
     let monitors = xcap::Monitor::all().map_err(|e| e.to_string())?;
