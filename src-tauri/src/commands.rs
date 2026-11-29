@@ -9,6 +9,7 @@ pub struct ScreenInfo {
 }
 
 // 接收原图和坐标，直接在 Rust 裁剪并识别
+// commands.rs
 #[tauri::command]
 pub fn scan_region_from_screen(
     state: State<'_, SessionState>,
@@ -16,10 +17,9 @@ pub fn scan_region_from_screen(
     y: u32,
     width: u32,
     height: u32,
-) -> Result<qr::ScanResult, String> {
+) -> Result<Vec<qr::ScanResult>, String> {
     let lock = state.0.lock().unwrap();
     let img = lock.as_ref().ok_or_else(|| "缓存为空".to_string())?;
-
     let img_w = img.width();
     let img_h = img.height();
     if x >= img_w || y >= img_h {
@@ -27,10 +27,8 @@ pub fn scan_region_from_screen(
     }
     let crop_w = width.min(img_w - x);
     let crop_h = height.min(img_h - y);
-
     let cropped = img.crop_imm(x, y, crop_w, crop_h);
     let rgba_bytes = cropped.to_rgba8().into_raw();
-
     qr::scan_qr_from_image_data(rgba_bytes, crop_w, crop_h)
 }
 

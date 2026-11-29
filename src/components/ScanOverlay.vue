@@ -214,19 +214,18 @@ async function scanSelectionArea() {
   const y = Math.min(selectionBox.y, selectionBox.y + selectionBox.height);
   const w = Math.abs(selectionBox.width);
   const h = Math.abs(selectionBox.height);
-
   if (w < 10 || h < 10) {
     return { success: false, dataList: [] };
   }
-
   try {
-    const result = await invoke("scan_region_from_screen", {
+    // ⚠️这里直接得到数组，不是单个对象
+    const dataList = await invoke("scan_region_from_screen", {
       x: Math.round(x * sx.value),
       y: Math.round(y * sy.value),
       width: Math.round(w * sx.value),
       height: Math.round(h * sy.value),
     });
-    return { success: true, dataList: [result] };
+    return { success: true, dataList };
   } catch (err) {
     return {
       success: false,
