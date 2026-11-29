@@ -421,11 +421,6 @@ onBeforeUnmount(() => {
   pointer-events: none;
 }
 
-.mask-seg {
-  /* 使用全局缓动函数，让框选时的边缘变化更丝滑 */
-  /* transition: all var(--duration-fast) var(--ease-standard); */
-}
-
 .dark-mask {
   inset: 0;
 }
@@ -438,7 +433,7 @@ onBeforeUnmount(() => {
   /* 使用全局强调色作为描边 */
   border: 1px solid var(--accent);
   /* 浅色模式下，内部填充一点点强调色的极淡底，让选区更醒目且不刺眼 */
-  background-color: var(--accent-subtle);
+  /* background-color: var(--accent-subtle); */
   pointer-events: none;
   z-index: 10;
 }

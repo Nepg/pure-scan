@@ -1,5 +1,5 @@
 <template>
-  <div class="result-panel" ref="panelRef" :style="inlineStyle">
+  <div class="result-panel" ref="panelRef">
     <!-- 标题栏 -->
     <header class="panel-header" @mousedown="$emit('drag-start', $event)">
       <div class="title-group">
@@ -57,7 +57,9 @@
           </span>
         </label>
         <div v-else class="item-check placeholder-check"></div>
-        <span class="item-text" :title="item.text">{{ item.text }}</span>
+        <span class="item-text" :title="item.text">
+          {{ item.text }}
+        </span>
         <div class="item-actions">
           <button
             v-if="!item.isHint && isUrl(item.text)"
@@ -196,6 +198,9 @@ import { ref, computed, watch, onMounted, nextTick } from "vue";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { t } from "../locales/index.js";
 
+const panelRef = ref(null);
+const copySelectedBtnRef = ref(null);
+
 const props = defineProps({
   results: { type: Array, default: () => [] },
 });
@@ -321,38 +326,6 @@ watch(
     );
   },
 );
-
-// 保留原版DOM测量高度逻辑（不使用第二版LAYOUT常量）
-const MAX_VISIBLE_ITEMS = 7;
-const panelRef = ref(null);
-const copySelectedBtnRef = ref(null);
-const measuredMaxHeight = ref(null);
-const inlineStyle = computed(() =>
-  measuredMaxHeight.value ? { maxHeight: `${measuredMaxHeight.value}px` } : {},
-);
-
-const measureMaxHeight = () => {
-  nextTick(() => {
-    const root = panelRef.value;
-    if (!root) return;
-    const header = root.querySelector(".panel-header");
-    const actions = root.querySelector(".panel-actions");
-    const item = root.querySelector(".result-item");
-    if (!header || !actions || !item) return;
-    const list = root.querySelector(".result-list");
-    const cs = getComputedStyle(list);
-    const listPadding =
-      parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-    measuredMaxHeight.value =
-      header.offsetHeight +
-      actions.offsetHeight +
-      item.offsetHeight * MAX_VISIBLE_ITEMS +
-      listPadding;
-  });
-};
-
-onMounted(measureMaxHeight);
-watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 </script>
 
 <style scoped>
@@ -453,8 +426,9 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   display: flex;
   flex-direction: column;
   /* padding: var(--space-2) 0; */
-  /* 滚动条复用全局统一样式 */
   overflow-y: auto;
+  scrollbar-gutter: stable;
+  max-height: calc(52px * 8 + 2px);
 }
 
 /* ==========================================================================
@@ -466,6 +440,7 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   gap: var(--space-3);
   padding: var(--space-2) var(--space-4);
   min-height: 52px;
+  flex-shrink: 0;
   transition: background-color var(--duration-fast) var(--ease-standard);
 }
 
@@ -601,12 +576,7 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  opacity: 0;
   transition: opacity var(--duration-fast) var(--ease-standard);
-}
-
-.result-item:hover .item-actions {
-  opacity: 1;
 }
 
 .icon-btn {
@@ -624,8 +594,14 @@ watch(() => props.results.length, measureMaxHeight, { flush: "post" });
 }
 
 .icon-btn svg {
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
+  opacity: 0.6;
+  transition: opacity var(--duration-fast);
+}
+
+.result-item:hover .icon-btn svg {
+  opacity: 1;
 }
 
 .icon-btn:hover {
