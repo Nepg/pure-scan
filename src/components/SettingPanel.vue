@@ -391,12 +391,12 @@ onUnmounted(async () => {
 }
 
 /* 按下时的物理拉伸反馈 */
-.switch:active .thumb {
+/* .switch:active .thumb {
   width: 14px;
 }
 .switch input:checked:active + .track .thumb {
   transform: translateX(18px);
-}
+} */
 
 /* ==========================================================================
    底部信息

@@ -4,6 +4,9 @@ pub mod qr;
 pub mod shortcut;
 pub mod tray;
 pub mod window;
+use image::DynamicImage;
+use std::sync::Mutex;
+pub struct SessionState(pub Mutex<Option<DynamicImage>>);
 
 // 装配总线
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -17,12 +20,14 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_opener::init())
+        .manage(SessionState(Mutex::new(None)))
         .invoke_handler(tauri::generate_handler![
             // 前端可调用的所有命令都在这里注册
             commands::capture_screen,
             commands::show_scan_window,
             commands::hide_scan_window,
             commands::scan_region_from_screen,
+            commands::clear_session_cache,
             commands::show_window,
             commands::update_global_shortcut,
             commands::temp_unregister_hotkey,

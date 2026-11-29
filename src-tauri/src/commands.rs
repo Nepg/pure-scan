@@ -1,26 +1,25 @@
-use base64::Engine as _;
-use image::codecs::jpeg::JpegEncoder;
-use tauri::{Emitter, Manager};
+use crate::{SessionState, qr, shortcut};
+use serde::Serialize;
+use tauri::{Emitter, Manager, State};
 
-use crate::{qr, shortcut}; // 引入 qr 模块
+#[derive(Serialize)]
+pub struct ScreenInfo {
+    pub width: u32,
+    pub height: u32,
+}
 
 // 接收原图和坐标，直接在 Rust 裁剪并识别
 #[tauri::command]
 pub fn scan_region_from_screen(
-    image_base64: String,
+    state: State<'_, SessionState>,
     x: u32,
     y: u32,
     width: u32,
     height: u32,
 ) -> Result<qr::ScanResult, String> {
-    // 1. 解析 Base64 为 Image
-    let base64_str = image_base64.split(',').last().unwrap_or("");
-    let img_bytes = base64::engine::general_purpose::STANDARD
-        .decode(base64_str)
-        .map_err(|e| format!("Base64 解码失败: {}", e))?;
-    let img = image::load_from_memory(&img_bytes).map_err(|e| format!("图像加载失败: {}", e))?;
+    let lock = state.0.lock().unwrap();
+    let img = lock.as_ref().ok_or_else(|| "缓存为空".to_string())?;
 
-    // 2. 防止越界，安全裁剪
     let img_w = img.width();
     let img_h = img.height();
     if x >= img_w || y >= img_h {
@@ -28,20 +27,23 @@ pub fn scan_region_from_screen(
     }
     let crop_w = width.min(img_w - x);
     let crop_h = height.min(img_h - y);
-    println!(
-        "原图尺寸: {}x{}, 裁剪坐标: ({},{}) 裁剪尺寸: {}x{}",
-        img_w, img_h, x, y, crop_w, crop_h
-    );
-    let cropped = img.crop_imm(x, y, crop_w, crop_h);
 
-    // 3. 转成 RGBA 字节数组
+    let cropped = img.crop_imm(x, y, crop_w, crop_h);
     let rgba_bytes = cropped.to_rgba8().into_raw();
 
-    // 4. 交给 qr.rs 去识别
     qr::scan_qr_from_image_data(rgba_bytes, crop_w, crop_h)
 }
+
 #[tauri::command]
-pub fn capture_screen(app: tauri::AppHandle) -> Result<String, String> {
+pub fn clear_session_cache(state: State<'_, SessionState>) {
+    *state.0.lock().unwrap() = None;
+}
+
+#[tauri::command]
+pub fn capture_screen(
+    app: tauri::AppHandle,
+    state: State<'_, SessionState>,
+) -> Result<ScreenInfo, String> {
     let monitors = xcap::Monitor::all().map_err(|e| e.to_string())?;
     if monitors.is_empty() {
         return Err("未检测到显示器".to_string());
@@ -57,17 +59,15 @@ pub fn capture_screen(app: tauri::AppHandle) -> Result<String, String> {
     }
 
     let image = target_monitor.capture_image().map_err(|e| e.to_string())?;
-    let rgb = image::DynamicImage::ImageRgba8(image).to_rgb8();
-    let mut buffer = Vec::new();
-    let encoder = JpegEncoder::new_with_quality(std::io::Cursor::new(&mut buffer), 90);
-    image::DynamicImage::ImageRgb8(rgb)
-        .write_with_encoder(encoder)
-        .map_err(|e| e.to_string())?;
+    let dynamic_image = image::DynamicImage::ImageRgba8(image);
 
-    Ok(format!(
-        "data:image/jpeg;base64,{}",
-        base64::engine::general_purpose::STANDARD.encode(&buffer)
-    ))
+    let width = dynamic_image.width();
+    let height = dynamic_image.height();
+
+    // 原图存入缓存
+    *state.0.lock().unwrap() = Some(dynamic_image);
+
+    Ok(ScreenInfo { width, height })
 }
 
 #[tauri::command]

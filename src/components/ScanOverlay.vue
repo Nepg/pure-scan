@@ -19,17 +19,19 @@
       :style="selectionStyle"
     />
     <TopToolbar @manual-select="resetSelection" @exit="handleExit" />
-    <ResultPanel
-      v-if="resultList.length > 0"
-      :results="resultList"
-      :style="panelStyle"
-      @close="handleExit"
-      @copied="onCopied"
-      @open="handleOpenUrl"
-      @delete="handleDeleteResult"
-      @delete-selected="handleDeleteSelected"
-      @drag-start="handlePanelDragStart"
-    />
+    <Transition name="panel-pop">
+      <ResultPanel
+        v-if="resultList.length > 0"
+        :results="resultList"
+        :style="panelStyle"
+        @close="handleExit"
+        @copied="onCopied"
+        @open="handleOpenUrl"
+        @delete="handleDeleteResult"
+        @delete-selected="handleDeleteSelected"
+        @drag-start="handlePanelDragStart"
+      />
+    </Transition>
     <div v-if="toastMsg" class="scan-toast" :style="toastStyle">
       {{ toastMsg }}
     </div>
@@ -44,12 +46,11 @@ import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { Store } from "@tauri-apps/plugin-store";
 import TopToolbar from "./TopToolbar.vue";
 import ResultPanel from "./ResultPanel.vue";
-import { scanImageFromCanvas } from "../utils/qrScanner";
+// import { scanImageFromCanvas } from "../utils/qrScanner";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { t } from "../locales/index.js";
 
 const overlayRef = ref(null);
-const screenImage = ref("");
 const screenReady = ref(false);
 const showSelection = ref(false);
 const isSelecting = ref(false);
@@ -64,6 +65,9 @@ const isDraggingPanel = ref(false);
 const isPanelDetached = ref(false);
 const dragOffset = reactive({ x: 0, y: 0 });
 const panelPosition = reactive({ x: 0, y: 0 });
+
+const sx = ref(1);
+const sy = ref(1);
 
 const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
 
@@ -80,20 +84,22 @@ async function exitScanSession() {
   showSelection.value = false;
   Object.assign(selectionBox, { x: 0, y: 0, width: 0, height: 0 });
 
-  // 截图状态
+  // 触发淡出，然后等待 CSS 动画执行完毕（180ms）
   screenReady.value = false;
-  screenImage.value = "";
+  await new Promise((resolve) => setTimeout(resolve, 180));
 
-  // ⭐ 会话结果与面板状态（之前漏的）
+  // 会话结果与面板状态
   resultList.value = [];
   isPanelDetached.value = false;
   isDraggingPanel.value = false;
   panelPosition.x = 0;
   panelPosition.y = 0;
 
+  // 清理缓存
+  await invoke("clear_session_cache");
+  // 最后真正隐藏窗口
   await invoke("hide_scan_window");
 }
-
 const handleExit = async () => {
   await exitScanSession();
 };
@@ -205,10 +211,6 @@ async function handleMouseUp() {
 }
 
 async function scanSelectionArea() {
-  if (!screenImage.value) {
-    return { success: false, dataList: [] };
-  }
-
   const x = Math.min(selectionBox.x, selectionBox.x + selectionBox.width);
   const y = Math.min(selectionBox.y, selectionBox.y + selectionBox.height);
   const w = Math.abs(selectionBox.width);
@@ -218,33 +220,19 @@ async function scanSelectionArea() {
     return { success: false, dataList: [] };
   }
 
-  // 计算 DPI 缩放比例（你的原图是物理像素，框选是 CSS 像素）
-  const img = new Image();
-  img.src = screenImage.value;
-  await new Promise((resolve) => (img.onload = resolve));
-  const sx = img.naturalWidth / window.innerWidth;
-  const sy = img.naturalHeight / window.innerHeight;
-
   try {
-    // 👇 直接把原图和物理坐标扔给 Rust
     const result = await invoke("scan_region_from_screen", {
-      imageBase64: screenImage.value,
-      x: Math.round(x * sx),
-      y: Math.round(y * sy),
-      width: Math.round(w * sx),
-      height: Math.round(h * sy),
+      x: Math.round(x * sx.value),
+      y: Math.round(y * sy.value),
+      width: Math.round(w * sx.value),
+      height: Math.round(h * sy.value),
     });
-
-    return {
-      success: true,
-      dataList: [result],
-    };
+    return { success: true, dataList: [result] };
   } catch (err) {
-    console.error("识别失败:", err);
     return {
       success: false,
       dataList: [],
-      message: typeof err === "string" ? err : "未识别到内容",
+      message: typeof err === "string" ? err : "未识别",
     };
   }
 }
@@ -282,7 +270,10 @@ const initScan = async () => {
   screenReady.value = true;
   (async () => {
     try {
-      screenImage.value = await invoke("capture_screen");
+      // 拿宽高
+      const screenInfo = await invoke("capture_screen");
+      sx.value = screenInfo.width / window.innerWidth;
+      sy.value = screenInfo.height / window.innerHeight;
     } catch (err) {
       console.error("截图失败", err);
     }
@@ -421,15 +412,23 @@ onBeforeUnmount(() => {
 }
 
 /* ==========================================================================
-   背景遮罩：未选中区域变暗 (不透明灰阶)
+   背景遮罩：未选中区域变暗
    ========================================================================== */
 .dark-mask,
 .mask-seg {
   position: absolute;
-  /* 使用全局定义的面罩色：浅色主题下是一层淡淡的深灰黑 */
   background-color: var(--surface-scrim);
-  /* 移除毛玻璃，保持绝对干净 */
   pointer-events: none;
+
+  /* 默认透明，并添加透明度过渡动画 */
+  opacity: 0;
+  transition: opacity 180ms ease-in-out;
+}
+
+/* 当添加了 is-ready 类时，遮罩平滑显示 */
+.scan-overlay.is-ready .dark-mask,
+.scan-overlay.is-ready .mask-seg {
+  opacity: 1;
 }
 
 .dark-mask {
@@ -481,5 +480,49 @@ onBeforeUnmount(() => {
     opacity: 1;
     transform: translate(-50%, -50%) scale(1);
   }
+}
+
+/* ==========================================================================
+   内部交互组件的入场与退场动画
+   ========================================================================== */
+
+/* 1. 顶部工具栏 */
+.scan-overlay :deep(.top-toolbar) {
+  opacity: 0;
+  transform: translate(-50%, -15px);
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 200ms var(--ease-out);
+  pointer-events: none;
+}
+
+.scan-overlay.is-ready :deep(.top-toolbar) {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+
+/* 3. 底部结果面板 */
+.panel-pop-enter-active {
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 200ms var(--ease-out);
+}
+.panel-pop-leave-active {
+  transition:
+    opacity 150ms var(--ease-in-out),
+    transform 150ms var(--ease-in-out);
+}
+
+/* 进场前的状态：向下偏移 15px，透明 */
+.panel-pop-enter-from {
+  opacity: 0;
+  transform: translateY(15px);
+}
+
+/* 离场时的状态：略微缩小并向下偏移，显得很轻盈 */
+.panel-pop-leave-to {
+  opacity: 0;
+  /* transform: translateY(10px) scale(0.98); */
 }
 </style>

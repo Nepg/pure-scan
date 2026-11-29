@@ -60,7 +60,7 @@ defineEmits(["manual-select", "exit"]);
 /* 工具栏容器：外层大圆角 + 阴影 */
 .top-toolbar {
   position: fixed;
-  top: 24px;
+  top: 12px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 50;
