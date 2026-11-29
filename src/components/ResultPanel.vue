@@ -31,14 +31,16 @@
     <!-- 结果列表 -->
     <div class="result-list">
       <div
-        v-for="(item, index) in results"
+        v-for="(item, index) in resultsWithType"
         :key="index"
         class="result-item"
-        :class="{
-          'item-is-url': !item.isHint && isUrl(item.text),
-          'item-hint': item.isHint,
-          'item-flash-repeat': item._flashRepeat,
-        }"
+        :class="[
+          {
+            'item-hint': item.isHint,
+            'item-flash-repeat': item._flashRepeat,
+          },
+          item.type,
+        ]"
       >
         <label class="checkbox item-check" v-if="!item.isHint">
           <input type="checkbox" v-model="selectedIndexes" :value="index" />
@@ -58,11 +60,13 @@
         </label>
         <div v-else class="item-check placeholder-check"></div>
         <span class="item-text" :title="item.text">
+          <span class="type-dot" :class="item.type"></span>
+
           {{ item.text }}
         </span>
         <div class="item-actions">
           <button
-            v-if="!item.isHint && isUrl(item.text)"
+            v-if="!item.isHint && item.type === 'url'"
             class="icon-btn accent"
             :title="t('tooltipOpenBrowser')"
             @click="$emit('open', item)"
@@ -197,14 +201,11 @@
 import { ref, computed, watch, onMounted, nextTick } from "vue";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { t } from "../locales/index.js";
-
 const panelRef = ref(null);
 const copySelectedBtnRef = ref(null);
-
 const props = defineProps({
   results: { type: Array, default: () => [] },
 });
-
 const emit = defineEmits([
   "close",
   "open",
@@ -214,9 +215,18 @@ const emit = defineEmits([
   "copied",
 ]);
 
+// 预计算每条type，模板不再调用getTypeClass
+const resultsWithType = computed(() => {
+  return props.results.map((item) => {
+    return {
+      ...item,
+      type: item.isHint ? "" : getTypeClass(item.text),
+    };
+  });
+});
+
 const selectedIndexes = ref([]);
 const selectedCount = computed(() => selectedIndexes.value.length);
-
 const effectiveSelectedItems = computed(() => {
   return selectedIndexes.value
     .map((i) => props.results[i])
@@ -225,14 +235,12 @@ const effectiveSelectedItems = computed(() => {
 const effectiveSelectedCount = computed(
   () => effectiveSelectedItems.value.length,
 );
-
 const isAllSelected = computed(() => {
   const realItems = props.results.filter((it) => !it.isHint);
   return (
     realItems.length > 0 && selectedIndexes.value.length === realItems.length
   );
 });
-
 const isPartiallySelected = computed(() => {
   const realItems = props.results.filter((it) => !it.isHint);
   return (
@@ -240,7 +248,6 @@ const isPartiallySelected = computed(() => {
     selectedIndexes.value.length < realItems.length
   );
 });
-
 const copySelectedText = computed(() => {
   return effectiveSelectedCount.value > 0
     ? `${t("btnCopySelected")} (${effectiveSelectedCount.value})`
@@ -251,7 +258,6 @@ const deleteSelectedText = computed(() => {
     ? `${t("btnDeleteSelected")} (${selectedCount.value})`
     : t("btnDeleteSelected");
 });
-
 const copyToast = ref({
   show: false,
   text: "",
@@ -261,6 +267,8 @@ let copyToastTimer = null;
 
 function showCopyToast(clickEvent, text) {
   clearTimeout(copyToastTimer);
+  // 防御判空
+  if (!panelRef.value) return;
   const btnRect = clickEvent.target.getBoundingClientRect();
   const panelRect = panelRef.value.getBoundingClientRect();
   copyToast.value = {
@@ -286,7 +294,6 @@ const toggleSelectAll = () => {
       .filter((idx) => !props.results[idx].isHint);
   }
 };
-
 const copySelected = async (ev) => {
   const textLines = effectiveSelectedItems.value.map((it) => it.text);
   try {
@@ -298,25 +305,75 @@ const copySelected = async (ev) => {
     showCopyToast(ev, t("toastCopyFail"));
   }
 };
-
 const handleItemCopy = async (ev, itemObj) => {
   try {
     await writeText(itemObj.text);
     showCopyToast(ev, t("toastCopySuccess"));
-    // 复制成功，抛出copied事件，通知父组件判断是否自动关闭窗口
     emit("copied");
   } catch (err) {
     console.error("单条复制失败", err);
     showCopyToast(ev, t("toastCopyFail"));
   }
 };
-
 const handleDeleteSelected = () => {
   emit("delete-selected", [...selectedIndexes.value]);
   selectedIndexes.value = [];
 };
 
-const isUrl = (str) => /^https?:\/\/.+/i.test(str ?? "");
+const getTypeClass = (rawText) => {
+  if (!rawText) return "text";
+  const text = String(rawText).trim();
+  const str = text.toUpperCase();
+
+  // 0. 危险协议优先拦截，不能当 text 放行
+  if (/^(JAVASCRIPT|DATA|BLOB|VBSCRIPT):/i.test(str)) return "danger";
+
+  // 1. 网址（含裸域名 / 协议相对）
+  if (/^(HTTPS?|FTP|SFTP|FILE):\/\//i.test(str)) return "url";
+  if (/^WWW\./i.test(text) || /^\/\//.test(text)) return "url";
+
+  // 2. 邮件
+  if (/^(MAILTO|SMTP):/i.test(str)) return "mail";
+
+  // 3. 电话
+  if (/^(TEL|CALLTO|SIP|SIPS|SKYPE|FAX):/i.test(str)) return "tel";
+
+  // 4. 短信 / 彩信
+  if (/^(SMS|SMSTO|MMS|MMSTO):/i.test(str)) return "sms";
+
+  // 5. 名片（注意 BEGIN:VCARD 没有尾冒号）
+  if (/^MECARD:/i.test(str) || /^BEGIN:VCARD/i.test(str)) return "vcard";
+
+  // 6. 日历（VCALENDAR / VEVENT / VTODO / VJOURNAL）
+  if (/^BEGIN:(VCALENDAR|VEVENT|VTODO|VJOURNAL)/i.test(str)) return "calendar";
+
+  // 7. 地理位置
+  if (/^GEO:/i.test(str)) return "geo";
+
+  // 8. Wi-Fi
+  if (/^WIFI:/i.test(str)) return "wifi";
+
+  // 9. 应用市场
+  if (/^(MARKET|ITMS|ITMS-APPS):\/\//i.test(str)) return "market";
+
+  // 10. 2FA
+  if (/^OTPAUTH:\/\//i.test(str)) return "otp";
+
+  // 11. 加密货币
+  if (/^(BITCOIN|ETHEREUM|LITECOIN|DOGECOIN|MONERO):/i.test(str))
+    return "crypto";
+
+  // 12. 支付
+  if (/^(UPI|PAYTO|WECHAT|WEIXIN|ALIPAY|ALIPAYS):/i.test(str)) return "pay";
+
+  // 13. 社交 / App 深链
+  if (/^(WHATSAPP|TG|TELEGRAM|LINE|SPOTIFY|YOUTUBE):/i.test(str)) return "app";
+
+  // 14. 裸邮箱兜底
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) return "mail";
+
+  return "text";
+};
 
 watch(
   () => props.results.length,
@@ -448,14 +505,9 @@ watch(
   background-color: var(--surface-hover);
 }
 
-/* 网址样式 */
-.result-item.item-is-url .item-text {
+.result-item.url .item-text {
   color: var(--accent);
-  cursor: pointer;
 }
-/* .result-item.item-is-url .item-text:hover {
-  text-decoration: underline;
-} */
 
 /* 提示项样式 (不可选) */
 .result-item.item-hint {
@@ -475,7 +527,92 @@ watch(
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.type-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
 
+/* 网址 - 品牌蓝 */
+.type-dot.url {
+  background-color: #3b82f6;
+}
+
+/* 邮箱 - 紫罗兰 */
+.type-dot.mail {
+  background-color: #a855f7;
+}
+
+/* 电话 - 警告橙 */
+.type-dot.tel {
+  background-color: #f59e0b;
+}
+
+/* 名片 - 危险红 */
+.type-dot.vcard {
+  background-color: #ef4444;
+}
+
+/* 短信/彩信 - 青色 */
+.type-dot.sms {
+  background-color: #06b6d4;
+}
+
+/* 地理位置 - 成功绿 */
+.type-dot.geo {
+  background-color: #22c55e;
+}
+
+/* Wi-Fi - 蓝绿 */
+.type-dot.wifi {
+  background-color: #14b8a6;
+}
+
+/* 应用市场 - 亮粉 */
+.type-dot.market {
+  background-color: #ec4899;
+}
+
+/* 纯文本 - 次级灰 */
+.type-dot.text {
+  background-color: #94a3b8;
+}
+
+/* ===== 以下为补充类型 ===== */
+
+/* 危险协议 - 正红 */
+.type-dot.danger {
+  background-color: #dc2626;
+}
+
+/* 日历事件 - 橙红 */
+.type-dot.calendar {
+  background-color: #f97316;
+}
+
+/* 2FA 验证码 - 深蓝 */
+.type-dot.otp {
+  background-color: #1d4ed8;
+}
+
+/* 加密货币 - 金黄 */
+.type-dot.crypto {
+  background-color: #eab308;
+}
+
+/* 支付 - 翠绿 */
+.type-dot.pay {
+  background-color: #f43f5e;
+}
+
+/* App 深链 - 灰蓝 */
+.type-dot.app {
+  background-color: #64748b;
+}
 /* 重复项闪烁动画 */
 .item-flash-repeat {
   animation: flash-bg 0.8s ease-out 2;
@@ -664,7 +801,9 @@ watch(
   opacity: 0.5;
   cursor: not-allowed;
 }
-
+.accent-btn:not(:disabled) {
+  box-shadow: 0 4px 12px rgba(77, 184, 245, 0.2); /* 蓝色的发光阴影 */
+}
 /* 强调按钮 (复制) */
 .accent-btn {
   background-color: var(--accent);
