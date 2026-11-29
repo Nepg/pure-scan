@@ -46,7 +46,6 @@ import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { Store } from "@tauri-apps/plugin-store";
 import TopToolbar from "./TopToolbar.vue";
 import ResultPanel from "./ResultPanel.vue";
-// import { scanImageFromCanvas } from "../utils/qrScanner";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { t } from "../locales/index.js";
 

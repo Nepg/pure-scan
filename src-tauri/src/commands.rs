@@ -93,10 +93,15 @@ pub fn show_scan_window(app: tauri::AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn hide_scan_window(app: tauri::AppHandle) -> Result<(), String> {
+pub fn hide_scan_window(
+    app: tauri::AppHandle,
+    state: State<'_, SessionState>,
+) -> Result<(), String> {
     if let Some(window) = app.get_webview_window("scan") {
         window.hide().map_err(|e| e.to_string())?;
     }
+    // 隐藏窗口同时兜底清空截图缓存
+    *state.0.lock().unwrap() = None;
     Ok(())
 }
 
