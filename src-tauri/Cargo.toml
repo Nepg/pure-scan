@@ -28,12 +28,7 @@ xcap = "0.9.10"
 image = { version = "0.25", default-features = false, features = ["jpeg"] }
 zedbar = { version = "0.7.0", features = [
   "image",
-  "qrcode",
-  "code128",
-  "code39",
-  "ean",
-  "i25",
-  "codabar"
+  "qrcode"
 ] }
 encoding_rs = "0.8"
 base64 = "0.22"

@@ -18,6 +18,14 @@
       class="selection-box"
       :style="selectionStyle"
     />
+
+    <!-- 识别成功的四边形框 -->
+    <div
+      v-for="m in barcodeMarkers"
+      :key="m.key"
+      class="barcode-marker-box"
+      :style="m.style"
+    />
     <TopToolbar @manual-select="resetSelection" @exit="handleExit" />
     <Transition name="panel-pop">
       <ResultPanel
@@ -69,7 +77,16 @@ const sx = ref(1);
 const sy = ref(1);
 
 const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
-
+const barcodeMarkers = computed(() =>
+  resultList.value
+    .filter((item) => !item.isHint)
+    .flatMap((item, i) =>
+      (item.markers || []).map((style, j) => ({
+        key: `${i}-${j}`,
+        style,
+      })),
+    ),
+);
 let unlistenScanOpen = null;
 let unlistenStore = null;
 
@@ -77,7 +94,7 @@ async function exitScanSession() {
   clearTimeout(toastTimer);
   toastMsg.value = "";
   toastStyle.value = {};
-
+  barcodeMarkers.value = [];
   // 交互状态
   isSelecting.value = false;
   showSelection.value = false;
@@ -161,6 +178,26 @@ function showToast(msg, x, y, w, h) {
 
 const MAX_RESULT_COUNT = 100;
 
+// 子图坐标 → 屏幕 CSS 包围盒
+function toCssBox(item, selX, selY) {
+  const screenPx = item.points.map((p) => ({
+    x: p.x + selX * sx.value,
+    y: p.y + selY * sy.value,
+  }));
+  const xs = screenPx.map((p) => p.x);
+  const ys = screenPx.map((p) => p.y);
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const minY = Math.min(...ys);
+  const maxY = Math.max(...ys);
+  return {
+    left: `${minX / sx.value}px`,
+    top: `${minY / sy.value}px`,
+    width: `${(maxX - minX) / sx.value}px`,
+    height: `${(maxY - minY) / sy.value}px`,
+  };
+}
+
 async function handleMouseUp() {
   if (!isSelecting.value) return;
   isSelecting.value = false;
@@ -169,12 +206,12 @@ async function handleMouseUp() {
   const selW = Math.abs(selectionBox.width);
   const selH = Math.abs(selectionBox.height);
   showSelection.value = false;
+
   try {
     const scanRet = await scanSelectionArea();
     if (scanRet.success && scanRet.dataList.length > 0) {
-      // 这里接收的是对象 newItem
       for (const newItem of scanRet.dataList) {
-        // 用 newItem.text 去比对
+        const box = toCssBox(newItem, selX, selY);
         const existIndex = resultList.value.findIndex(
           (item) => item.text === newItem.text,
         );
@@ -184,16 +221,24 @@ async function handleMouseUp() {
             showToast(t("toastResultMax"), selX, selY, selW, selH);
             continue;
           }
-
-          // 存入新对象
           resultList.value.push({
             text: newItem.text,
             format: newItem.format,
             isHint: false,
+            markers: [box], // ← 每个结果项自带自己的框
           });
         } else {
-          showToast(t("toastDuplicateResult"), selX, selY, selW, selH);
           const existItem = resultList.value[existIndex];
+          // 同一文本可能出现在屏幕不同位置，不同位置才补框
+          const dup = (existItem.markers || []).some(
+            (m) =>
+              m.left === box.left &&
+              m.top === box.top &&
+              m.width === box.width &&
+              m.height === box.height,
+          );
+          if (!dup) existItem.markers.push(box);
+          showToast(t("toastDuplicateResult"), selX, selY, selW, selH);
           existItem._flashRepeat = true;
           setTimeout(() => {
             existItem._flashRepeat = false;
@@ -265,17 +310,21 @@ const initScan = async () => {
   isDraggingPanel.value = false;
   panelPosition.x = 0;
   panelPosition.y = 0;
+
+  // 1. 坚决不显示遮罩
+  screenReady.value = false;
+
+  // 2. 抢在遮罩出来前，让 Rust 截取纯净原图
+  try {
+    const screenInfo = await invoke("capture_screen");
+    sx.value = screenInfo.width / window.innerWidth;
+    sy.value = screenInfo.height / window.innerHeight;
+  } catch (err) {
+    console.error("截图失败", err);
+  }
+
+  // 3. 图存好了，遮罩再优雅淡入
   screenReady.value = true;
-  (async () => {
-    try {
-      // 拿宽高
-      const screenInfo = await invoke("capture_screen");
-      sx.value = screenInfo.width / window.innerWidth;
-      sy.value = screenInfo.height / window.innerHeight;
-    } catch (err) {
-      console.error("截图失败", err);
-    }
-  })();
   overlayRef.value?.focus();
 };
 
@@ -444,6 +493,15 @@ onBeforeUnmount(() => {
   /* background-color: var(--accent-subtle); */
   pointer-events: none;
   z-index: 10;
+}
+
+/* 条码识别标记框，和selection‑box一样行为，绿色描边 */
+.barcode-marker-box {
+  position: absolute;
+  border: 2px solid var(--success);
+  pointer-events: none;
+  z-index: 11;
+  background-color: color-mix(in srgb, var(--success) 8%, transparent);
 }
 
 /* ==========================================================================
