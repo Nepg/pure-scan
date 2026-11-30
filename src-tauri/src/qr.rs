@@ -42,33 +42,72 @@ pub fn scan_qr_from_gray_data(
     scan_gray_image(&gray_img)
 }
 
-/// 识别核心：入参已经是灰度图，三种策略原样保留
+/// Otsu自动二值阈值，无外部依赖，专门对付Phone‑call这类灰度漂移/点状二维码
+fn otsu_threshold(img: &GrayImage) -> u8 {
+    let mut hist = [0u32; 256];
+    for &px in img.as_raw() {
+        hist[px as usize] += 1;
+    }
+    let total_pixels = (img.width() * img.height()) as u64;
+    let mut sum_total: u64 = 0;
+    for i in 0..256 {
+        sum_total += (i as u64) * hist[i] as u64;
+    }
+
+    let mut sum_b: u64 = 0;
+    let mut w_b: u32 = 0;
+    let mut max_between = 0f64;
+    let mut best_t = 128u8;
+
+    for t in 0..256 {
+        w_b += hist[t];
+        if w_b == 0 {
+            continue;
+        }
+        let w_f = total_pixels - w_b as u64;
+        if w_f == 0 {
+            break;
+        }
+        // ==========修复：hist[t] u32 → u64 ==========
+        sum_b += (t as u64) * hist[t] as u64;
+
+        let mean_b = sum_b as f64 / w_b as f64;
+        let mean_f = (sum_total - sum_b) as f64 / w_f as f64;
+        let between = (mean_b - mean_f).powi(2) * (w_b as f64) * (w_f as f64);
+        if between > max_between {
+            max_between = between;
+            best_t = t as u8;
+        }
+    }
+    best_t
+}
+
+fn make_config(dx: u32, dy: u32) -> DecoderConfig {
+    DecoderConfig::new()
+        .enable(QrCode)
+        // .enable(Code128)
+        // .enable(Ean13)
+        // .enable(Ean8)
+        // .enable(Code39)
+        // .enable(Upca)
+        // .enable(Upce)
+        // .enable(I25)
+        // .enable(Codabar)
+        .test_inverted(true)
+        .retry_undecoded_regions(true)
+        .scan_density(dx, dy)
+}
+
+/// 识别核心：入参已经是灰度图，多策略预处理，适配小裁剪选区 & Phone‑call点状QR
 pub fn scan_gray_image(gray_img: &GrayImage) -> Result<Vec<ScanResult>, String> {
     let width = gray_img.width();
     let height = gray_img.height();
 
-    // ========== 改动：根据图像短边动态计算 scan_density ==========
+    // 根据短边动态切换扫描密度：小选区<400使用(1,1)逐行采样；大图(2,2)保速度
     let min_dim = width.min(height);
     let (density_x, density_y) = if min_dim < 400 { (1, 1) } else { (2, 2) };
 
-    // 基础配置，不再写死scan_density，后面每次构造config带上
-    fn make_config(dx: u32, dy: u32) -> DecoderConfig {
-        DecoderConfig::new()
-            .enable(QrCode)
-            // .enable(Code128)
-            // .enable(Ean13)
-            // .enable(Ean8)
-            // .enable(Code39)
-            // .enable(Upca)
-            // .enable(Upce)
-            // .enable(I25)
-            // .enable(Codabar)
-            .test_inverted(true)
-            .retry_undecoded_regions(true)
-            .scan_density(dx, dy)
-    }
-
-    // 【策略 1】直接扫原灰度，使用原图尺寸算出的密度
+    // 【策略 1】直接扫原灰度
     let config1 = make_config(density_x, density_y);
     if let Some(res) = try_scan(gray_img, config1) {
         return Ok(res);
@@ -89,18 +128,18 @@ pub fn scan_gray_image(gray_img: &GrayImage) -> Result<Vec<ScanResult>, String> 
         gray_img.clone()
     };
 
-    // 增强图和原图宽高一样，继续用同样density
     let config2 = make_config(density_x, density_y);
     if let Some(res) = try_scan(&enhanced_img, config2) {
         return Ok(res);
     }
 
-    // 【策略 2.5】二值化兜底
+    // 【策略 2.5】Otsu自动阈值二值化兜底（替换旧硬编码128）
+    let thresh = otsu_threshold(&enhanced_img);
     let binarized_bytes: Vec<u8> = enhanced_img
         .clone()
         .into_raw()
         .iter()
-        .map(|&v| if v < 128 { 0u8 } else { 255u8 })
+        .map(|&v| if v < thresh { 0u8 } else { 255u8 })
         .collect();
     let binarized_img = GrayImage::from_raw(width, height, binarized_bytes).unwrap();
 
@@ -109,12 +148,20 @@ pub fn scan_gray_image(gray_img: &GrayImage) -> Result<Vec<ScanResult>, String> 
         return Ok(res);
     }
 
-    // 【策略 3】放大 2 倍扫
+    // 【策略 2.6】反转二值图，专门兜底：圆点亮度高于背景的Phone‑call截图
+    let inv_bytes: Vec<u8> = binarized_img.as_raw().iter().map(|&v| 255u8 - v).collect();
+    let inv_img = GrayImage::from_raw(width, height, inv_bytes).unwrap();
+    let config_inv = make_config(density_x, density_y);
+    if let Some(res) = try_scan(&inv_img, config_inv) {
+        return Ok(res);
+    }
+
+    // 【策略 3】放大2倍扫描；点状QR改用Gaussian插值，替代Nearest避免碎锯齿
     if width < 2500 && height < 2500 {
         let scaled_img =
-            imageops::resize(&enhanced_img, width * 2, height * 2, FilterType::Nearest);
+            imageops::resize(&enhanced_img, width * 2, height * 2, FilterType::Gaussian);
 
-        // 重点：放大之后图像尺寸翻倍，重新计算放大图的density！
+        // 放大后重新计算density
         let scaled_min_dim = scaled_img.width().min(scaled_img.height());
         let (sdx, sdy) = if scaled_min_dim < 400 { (1, 1) } else { (2, 2) };
         let config3 = make_config(sdx, sdy);
@@ -137,15 +184,12 @@ fn try_scan(gray_img: &GrayImage, config: DecoderConfig) -> Option<Vec<ScanResul
     let width = gray_img.width();
     let height = gray_img.height();
     let raw_bytes = gray_img.clone().into_raw();
-
     let mut zimg = match Image::from_gray(&raw_bytes[..], width, height) {
         Ok(img) => img,
         Err(_) => return None,
     };
-
     let mut scanner = Scanner::with_config(config);
     let symbols = scanner.scan(&mut zimg);
-
     let mut out = Vec::new();
     for sym in symbols {
         let Some(raw_bytes) = sym.raw_data() else {
@@ -172,6 +216,5 @@ fn try_scan(gray_img: &GrayImage, config: DecoderConfig) -> Option<Vec<ScanResul
             points,
         });
     }
-
     if out.is_empty() { None } else { Some(out) }
 }
