@@ -47,22 +47,38 @@ pub fn scan_gray_image(gray_img: &GrayImage) -> Result<Vec<ScanResult>, String> 
     let width = gray_img.width();
     let height = gray_img.height();
 
-    // 【策略 1】直接扫原灰度
-    let config = DecoderConfig::new()
-        .enable(QrCode)
-        .test_inverted(true)
-        .scan_density(2, 2);
-    if let Some(res) = try_scan(gray_img, config.clone()) {
+    // ========== 改动：根据图像短边动态计算 scan_density ==========
+    let min_dim = width.min(height);
+    let (density_x, density_y) = if min_dim < 400 { (1, 1) } else { (2, 2) };
+
+    // 基础配置，不再写死scan_density，后面每次构造config带上
+    fn make_config(dx: u32, dy: u32) -> DecoderConfig {
+        DecoderConfig::new()
+            .enable(QrCode)
+            // .enable(Code128)
+            // .enable(Ean13)
+            // .enable(Ean8)
+            // .enable(Code39)
+            // .enable(Upca)
+            // .enable(Upce)
+            // .enable(I25)
+            // .enable(Codabar)
+            .test_inverted(true)
+            .retry_undecoded_regions(true)
+            .scan_density(dx, dy)
+    }
+
+    // 【策略 1】直接扫原灰度，使用原图尺寸算出的密度
+    let config1 = make_config(density_x, density_y);
+    if let Some(res) = try_scan(gray_img, config1) {
         return Ok(res);
     }
 
-    // 【策略 2】对比度拉伸（专治红码/彩码） -> 放宽触发条件
+    // 【策略 2】对比度拉伸
     let mut enhanced_bytes = gray_img.clone().into_raw();
     let (min, max) = enhanced_bytes
         .iter()
-        .fold((255u8, 0u8), |(min, max), &v| (min.min(v), max.max(v)));
-
-    // 修改点：阈值从 180 放宽到 200，确保浅红码能被拉伸
+        .fold((255u8, 0u8), |(mn, mx), &v| (mn.min(v), mx.max(v)));
     let enhanced_img = if max > min && (max - min) <= 200 {
         let factor = 255.0 / (max - min) as f32;
         for v in enhanced_bytes.iter_mut() {
@@ -73,12 +89,13 @@ pub fn scan_gray_image(gray_img: &GrayImage) -> Result<Vec<ScanResult>, String> 
         gray_img.clone()
     };
 
-    if let Some(res) = try_scan(&enhanced_img, config.clone()) {
+    // 增强图和原图宽高一样，继续用同样density
+    let config2 = make_config(density_x, density_y);
+    if let Some(res) = try_scan(&enhanced_img, config2) {
         return Ok(res);
     }
 
-    // 【策略 2.5】新增：二值化兜底（针对极差极小、拉伸也救不回来的极浅红码）
-    // 使用简单固定阈值(如128)强制黑白化，并开启反色测试
+    // 【策略 2.5】二值化兜底
     let binarized_bytes: Vec<u8> = enhanced_img
         .clone()
         .into_raw()
@@ -86,19 +103,23 @@ pub fn scan_gray_image(gray_img: &GrayImage) -> Result<Vec<ScanResult>, String> 
         .map(|&v| if v < 128 { 0u8 } else { 255u8 })
         .collect();
     let binarized_img = GrayImage::from_raw(width, height, binarized_bytes).unwrap();
-    if let Some(res) = try_scan(&binarized_img, config.clone()) {
+
+    let config25 = make_config(density_x, density_y);
+    if let Some(res) = try_scan(&binarized_img, config25) {
         return Ok(res);
     }
 
-    // 【策略 3】放大 2 倍扫（针对小尺寸）
+    // 【策略 3】放大 2 倍扫
     if width < 2500 && height < 2500 {
         let scaled_img =
             imageops::resize(&enhanced_img, width * 2, height * 2, FilterType::Nearest);
-        let config_scale = DecoderConfig::new()
-            .enable(QrCode)
-            .test_inverted(true)
-            .scan_density(1, 1);
-        if let Some(mut res) = try_scan(&scaled_img, config_scale) {
+
+        // 重点：放大之后图像尺寸翻倍，重新计算放大图的density！
+        let scaled_min_dim = scaled_img.width().min(scaled_img.height());
+        let (sdx, sdy) = if scaled_min_dim < 400 { (1, 1) } else { (2, 2) };
+        let config3 = make_config(sdx, sdy);
+
+        if let Some(mut res) = try_scan(&scaled_img, config3) {
             for item in &mut res {
                 for p in &mut item.points {
                     p.x /= 2.0;
@@ -111,6 +132,7 @@ pub fn scan_gray_image(gray_img: &GrayImage) -> Result<Vec<ScanResult>, String> 
 
     Err("未识别到二维码".to_string())
 }
+
 fn try_scan(gray_img: &GrayImage, config: DecoderConfig) -> Option<Vec<ScanResult>> {
     let width = gray_img.width();
     let height = gray_img.height();
