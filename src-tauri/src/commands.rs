@@ -9,7 +9,6 @@ pub struct ScreenInfo {
 }
 
 // 接收原图和坐标，直接在 Rust 裁剪并识别
-// commands.rs
 #[tauri::command]
 pub fn scan_region_from_screen(
     state: State<'_, SessionState>,
@@ -20,18 +19,23 @@ pub fn scan_region_from_screen(
 ) -> Result<Vec<qr::ScanResult>, String> {
     let lock = state.0.lock().unwrap();
     let img = lock.as_ref().ok_or_else(|| "缓存为空".to_string())?;
+
     let img_w = img.width();
     let img_h = img.height();
     if x >= img_w || y >= img_h {
         return Err("坐标超出图像范围".to_string());
     }
+
     let crop_w = width.min(img_w - x);
     let crop_h = height.min(img_h - y);
-    let cropped = img.crop_imm(x, y, crop_w, crop_h);
-    let rgba_bytes = cropped.to_rgba8().into_raw();
-    qr::scan_qr_from_image_data(rgba_bytes, crop_w, crop_h)
-}
 
+    // GrayImage 没有 DynamicImage 的 inherent crop_imm，
+    // 用 imageops::crop_imm + to_image 拿到独立的灰度块
+    let cropped = image::imageops::crop_imm(img, x, y, crop_w, crop_h).to_image();
+    let gray_bytes = cropped.into_raw();
+
+    qr::scan_qr_from_gray_data(gray_bytes, crop_w, crop_h)
+}
 #[tauri::command]
 pub fn clear_session_cache(state: State<'_, SessionState>) {
     *state.0.lock().unwrap() = None;
@@ -46,7 +50,6 @@ pub fn capture_screen(
     if monitors.is_empty() {
         return Err("未检测到显示器".to_string());
     }
-
     let mut target_monitor = monitors[0].clone();
     if let Some(window) = app.get_webview_window("scan") {
         if let Ok(cursor) = window.cursor_position() {
@@ -55,19 +58,16 @@ pub fn capture_screen(
             }
         }
     }
-
     let image = target_monitor.capture_image().map_err(|e| e.to_string())?;
-    let dynamic_image = image::DynamicImage::ImageRgba8(image);
 
-    let width = dynamic_image.width();
-    let height = dynamic_image.height();
+    // xcap 给的是 RgbaImage，直接灰度化，缓存不再保留彩色数据
+    let gray = image::imageops::grayscale(&image);
+    let width = gray.width();
+    let height = gray.height();
 
-    // 原图存入缓存
-    *state.0.lock().unwrap() = Some(dynamic_image);
-
+    *state.0.lock().unwrap() = Some(gray);
     Ok(ScreenInfo { width, height })
 }
-
 #[tauri::command]
 pub fn show_window(app: tauri::AppHandle, label: String) -> Result<(), String> {
     if let Some(window) = app.get_webview_window(&label) {

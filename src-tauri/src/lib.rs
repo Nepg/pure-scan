@@ -4,9 +4,9 @@ pub mod qr;
 pub mod shortcut;
 pub mod tray;
 pub mod window;
-use image::DynamicImage;
+use image::GrayImage;
 use std::sync::Mutex;
-pub struct SessionState(pub Mutex<Option<DynamicImage>>);
+pub struct SessionState(pub Mutex<Option<GrayImage>>);
 
 // 装配总线
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
