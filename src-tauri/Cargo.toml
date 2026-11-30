@@ -31,7 +31,6 @@ zedbar = { version = "0.7.0", features = [
   "qrcode"
 ] }
 encoding_rs = "0.8"
-base64 = "0.22"
 
 [features]
 default = []

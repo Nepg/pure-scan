@@ -1,7 +1,7 @@
 <template>
   <div
     class="scan-overlay"
-    :class="{ 'is-ready': screenReady }"
+    :class="{ 'is-ready': screenReady, 'ui-locked': isSelecting }"
     ref="overlayRef"
     @contextmenu.prevent="handleRightClick"
     tabindex="0"
@@ -503,7 +503,11 @@ onBeforeUnmount(() => {
   z-index: 11;
   background-color: color-mix(in srgb, var(--success) 8%, transparent);
 }
-
+/* 当正在框选，锁定子组件交互，鼠标可以穿透到下层画布 */
+.scan-overlay.ui-locked :deep(.top-toolbar),
+.scan-overlay.ui-locked :deep(.result-panel) {
+  pointer-events: none !important;
+}
 /* ==========================================================================
    Toast 提示：居中显示识别结果
    ========================================================================== */
