@@ -1,4 +1,7 @@
-# PureScan
+<p align="left">
+<img src="./icon.png" width="48" alt="PureScan logo" style="vertical-align: middle; margin-right: 12px;">
+<h1 style="display:inline-block; vertical-align: middle;">PureScan</h1>
+</p>
 
 基于 Tauri 2 + Vue 3 开发的极简屏幕扫码工具。后台静默运行，按下快捷键框选屏幕即可瞬间识别二维码。
 
@@ -15,9 +18,6 @@
 ## 📦 下载与安装
 
 前往 [Releases](../../releases) 页面下载最新安装包：
-
-- `PureScan‑zh‑setup.exe`：中文版 (NSIS)
-- `PureScan‑en‑setup.exe`：英文版 (NSIS)
 
 > **注意**：建议优先使用 `.exe` NSIS 安装包；`.msi` 在部分 Windows 系统下会因语言标记产生乱码后缀，不推荐使用。
 
