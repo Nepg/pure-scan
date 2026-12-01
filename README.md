@@ -1,6 +1,5 @@
 <p align="left">
-<img src="./icon.png" width="48" alt="PureScan logo" style="vertical-align: middle; margin-right: 12px;">
-<h1 style="display:inline-block; vertical-align: middle;">PureScan</h1>
+<img src="./icon.png" width="48" alt="PureScan logo">&nbsp;&nbsp;**<span style="font-size: 2em">PureScan</span>**
 </p>
 
 基于 Tauri 2 + Vue 3 开发的极简屏幕扫码工具。后台静默运行，按下快捷键框选屏幕即可瞬间识别二维码。
