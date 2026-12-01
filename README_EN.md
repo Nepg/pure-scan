@@ -1,6 +1,6 @@
 [中文](README.md) | [English](README_EN.md)
 
-<img src="./icon.png" width="64" alt="PureScan logo">
+<img src="./icon.png" width="64" alt="PureScan logo" >
 
 # PureScan
 
@@ -13,8 +13,8 @@ A screen QR code scanner built with Tauri 2 + Vue 3. **Runs 100% offline with ze
 - **Batch Scanning**: Select multiple areas within one session to accumulate multiple QR code results.
 - **Batch Result Management**: The list supports Select All, Batch Copy, and Delete Single Item.
 - **Smart Link Detection**: Distinguishes plain text from URLs; URLs can be opened in the default browser.
-- **Custom Hotkey**: Modify the global shortcut (requires `Alt`/`Ctrl`/`Shift`). Optional auto-close session after copy.
-- **Compile-time i18n**: Separate Chinese and English installers. Language is fixed at compile time with zero runtime switching overhead.
+- **Custom Hotkey**: Modify the global shortcut (requires `Alt`/`Ctrl`/`Shift`). Optional auto‑close session after copy.
+- **Compile‑time i18n**: Separate Chinese and English installers. Language is fixed at compile time with zero runtime switching overhead.
 
 ## 📦 Download & Installation
 
@@ -24,7 +24,7 @@ Go to the [Releases](../../releases) page to download the latest installer:
 
 ## 📖 Quick Start
 
-After launch, the app stays in the system tray. Right-click the tray icon to open Settings or Exit.
+After launch, the app stays in the system tray. Right‑click the tray icon to open Settings or Exit.
 
 Workflow:
 Press `Alt+S` to freeze the screen → Drag to select the QR code area → Release mouse to view and process the results.
@@ -37,39 +37,50 @@ Press `Alt+S` to freeze the screen → Drag to select the QR code area → Relea
 - pnpm
 - Rust (Stable)
 - Visual Studio Build Tools (Check "Desktop development with C++")
-  Install frontend dependencies
-  pnpm install
 
-text
+Install frontend dependencies
 
-> This project uses **compile-time static i18n**. You must use environment variables + Cargo features to build the respective language. Runtime language switching is not supported.
-> Dev (Chinese)
-> $env:VITE_LANG='zh'; pnpm tauri dev --features lang-zh
+```powershell
+pnpm install
+```
+
+> This project uses **compile‑time static i18n**. You must use environment variables + Cargo features to build the respective language. Runtime language switching is not supported.
+
+Dev (Chinese)
+
+```
+$env:VITE_LANG='zh'; pnpm tauri dev --features lang-zh
+```
 
 Dev (English)
+
+```
 $env:VITE_LANG='en'; pnpm tauri dev --features lang-en
+```
 
 Build (Chinese)
+
+```
 $env:VITE_LANG='zh'; pnpm tauri build --features lang-zh
+```
 
 Build (English)
+
+```
 $env:VITE_LANG='en'; pnpm tauri build --features lang-en
+```
 
-text
-
-Build output path: `src-tauri/target/release/bundle/nsis/`
+Build output path: `src‑tauri/target/release/bundle/nsis/`
 
 ## 🏗️ Architecture & Memory Notes
 
-- **Frontend**: Vue 3 + Vite; replicates Windows 11 Fluent design (dark acrylic, micro-interactions).
+- **Frontend**: Vue 3 + Vite; replicates Windows 11 Fluent design (dark acrylic, micro‑interactions).
 - **Backend**: Rust + Tauri 2; native system tray, global hotkey, `xcap` for screen capture; native `zedbar` for QR decoding.
 
 > **Memory Notes**
 > Tauri relies on WebView2; memory usage spikes when the interface is invoked. After the session ends and the window is hidden, Windows 11 will automatically trim the WebView2 working set, but WebView2 subprocesses will remain active. The Rust main process usually stays around ~10+ MB (depending on system environment).
 >
-> Look forward to the upcoming **Slint pure-native rewrite** if you want zero WebView2 overhead.
->
-> If you pursue extremely low memory usage throughout the entire lifecycle, please stay tuned for the future **Slint pure-native rewrite**.
+> Look forward to the upcoming **Slint pure‑native rewrite** if you want zero WebView2 overhead.
 
 ## ⚠️ Notes
 
