@@ -18,7 +18,7 @@ A screen QR code scanner built with Tauri 2 + Vue 3. **Runs 100% offline with ze
 
 ## 📦 Download & Installation
 
-Go to the [Releases](../../releases) page to download the latest installer:
+Go to the [Releases](../../releases) page to download the latest installer (**Windows 10/11**):
 
 > **Note**: It is highly recommended to use the `.exe` (NSIS) installer. The `.msi` installer may produce garbled language suffixes on some Windows systems.
 
@@ -74,13 +74,11 @@ Build output path: `src‑tauri/target/release/bundle/nsis/`
 
 ## 🏗️ Architecture & Memory Notes
 
-- **Frontend**: Vue 3 + Vite; replicates Windows 11 Fluent design (dark acrylic, micro‑interactions).
-- **Backend**: Rust + Tauri 2; native system tray, global hotkey, `xcap` for screen capture; native `zedbar` for QR decoding.
+- **Frontend**: Vue 3 + Vite; Hand-crafted raw CSS for a minimalist dark UI with basic acrylic (blur) and hover states. **Zero bloated third-party UI component libraries.**
+- **Backend**: Rust + Tauri 2; Natively handles the system tray, global hotkeys, and screen capture via `xcap`; Native QR decoding via `zedbar` (includes custom grayscale preprocessing and multi-code detection strategies).
 
-> **Memory Notes**
-> Tauri relies on WebView2; memory usage spikes when the interface is invoked. After the session ends and the window is hidden, Windows 11 will automatically trim the WebView2 working set, but WebView2 subprocesses will remain active. The Rust main process usually stays around ~10+ MB (depending on system environment).
->
-> Look forward to the upcoming **Slint pure‑native rewrite** if you want zero WebView2 overhead.
+> **Memory Notes (The Truth)**
+> Tauri relies on WebView2. Invoking the interface incurs a significant memory footprint (hundreds of MBs due to the underlying Chromium engine). After the session ends and the window is hidden, Windows systems automatically trim the WebView2 working set, but the subprocesses remain active. The Rust main process typically idles at just ~10+ MB (depending on the system environment).
 
 ## ⚠️ Notes
 

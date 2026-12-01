@@ -18,7 +18,7 @@
 
 ## 📦 下载与安装
 
-前往 [Releases](../../releases) 页面下载最新安装包：
+前往 [Releases](../../releases) 页面下载最新安装包（**支持 Windows 10 / 11**）：
 
 > **注意**：建议优先使用 `.exe` NSIS 安装包；`.msi` 在部分 Windows 系统下会因语言标记产生乱码后缀，不推荐使用。
 
@@ -63,15 +63,11 @@ $env:VITE_LANG='en'; pnpm tauri build --features lang-en
 
 ## 🏗️ 架构说明 & 内存说明
 
-- **前端**：Vue 3 + Vite；UI 复刻 Windows 11 Fluent 设计风格，支持暗色毛玻璃、细腻微交互。
-- **后端**：Rust + Tauri 2；原生接管系统托盘、全局热键、xcap 截屏；二维码解码使用原生 zedbar。
+- **前端**：Vue 3 + Vite；纯手搓原生 CSS，极简暗色 UI，使用基础毛玻璃与悬停反馈，未引入任何臃肿的第三方组件库。
+- **后端**：Rust + Tauri 2；原生接管系统托盘、全局热键、`xcap` 截屏；二维码解码使用原生 `zedbar`（内置灰度预处理与多码识别策略）。
 
 > **内存说明**
-> Tauri 依赖 WebView2；唤起界面时会产生较高内存占用。会话结束窗口隐藏后，Windows 11 会自动修剪 WebView2 工作集，但 WebView2 子进程不会退出；Rust 主进程常驻内存通常为十几 MB（受系统环境影响）。
->
-> 全程无 WebView2 开销请期待后续 Slint 原生重构版。
->
-> 如果你追求全程极低内存占用，可以期待后续 **Slint 纯原生重构版本**。
+> Tauri 依赖 WebView2；唤起界面时会产生较高内存占用（底层为 Chromium 引擎）。会话结束窗口隐藏后，Windows 系统会自动修剪 WebView2 工作集，但 WebView2 子进程不会退出；Rust 主进程常驻内存通常为十几 MB（受系统环境影响）。
 
 ## ⚠️ 注意事项
 
