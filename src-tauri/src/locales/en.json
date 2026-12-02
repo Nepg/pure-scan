@@ -2,6 +2,6 @@
   "tray_scan": "Start Scan",
   "tray_settings": "Settings",
   "tray_quit": "Quit",
-  "notify_start_title": "Pure-Scan started",
+  "notify_start_title": "PureScan started",
   "notify_start_body": "Use global hotkey to start scanning, right-click tray for menu."
 }

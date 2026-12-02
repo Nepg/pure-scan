@@ -2,6 +2,6 @@
   "tray_scan": "开始扫码",
   "tray_settings": "设置",
   "tray_quit": "退出",
-  "notify_start_title": "Pure-Scan 已启动",
+  "notify_start_title": "PureScan 已启动",
   "notify_start_body": "使用全局快捷键开始扫码，右键托盘打开菜单。"
 }

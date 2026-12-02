@@ -6,7 +6,7 @@ pub mod tray;
 pub mod window;
 use image::GrayImage;
 use std::sync::Mutex;
-pub struct SessionState(pub Mutex<Option<GrayImage>>);
+pub struct SessionState(pub Mutex<Option<qr::GrayVariants>>);
 
 // 装配总线
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
