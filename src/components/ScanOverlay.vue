@@ -76,7 +76,6 @@ const panelPosition = reactive({ x: 0, y: 0 });
 const sx = ref(1);
 const sy = ref(1);
 
-const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
 const barcodeMarkers = computed(() =>
   resultList.value
     .filter((item) => !item.isHint)
@@ -87,37 +86,45 @@ const barcodeMarkers = computed(() =>
       })),
     ),
 );
+
 let unlistenScanOpen = null;
 let unlistenStore = null;
 let unlistenPartial = null;
-const currentScanContext = ref(null);
 let unlistenFinished = null;
+let toastTimer = null;
+
+// 存储所有的扫描上下文
+const scanContexts = new Map();
+let scanTaskIdCounter = 0;
+
+const toastMsg = ref("");
+const toastStyle = ref({});
+
 async function exitScanSession() {
   clearTimeout(toastTimer);
   toastMsg.value = "";
   toastStyle.value = {};
-  barcodeMarkers.value = [];
-  // 交互状态
+
   isSelecting.value = false;
   showSelection.value = false;
   Object.assign(selectionBox, { x: 0, y: 0, width: 0, height: 0 });
 
-  // 触发淡出，然后等待 CSS 动画执行完毕（180ms）
+  // 触发淡出，然后等待 CSS 动画执行完毕
   screenReady.value = false;
   await new Promise((resolve) => setTimeout(resolve, 180));
 
-  // 会话结果与面板状态
   resultList.value = [];
   isPanelDetached.value = false;
   isDraggingPanel.value = false;
   panelPosition.x = 0;
   panelPosition.y = 0;
 
-  // 清理缓存
+  scanContexts.clear(); // 清理所有扫码上下文
+
   await invoke("clear_session_cache");
-  // 最后真正隐藏窗口
   await invoke("hide_scan_window");
 }
+
 const handleExit = async () => {
   await exitScanSession();
 };
@@ -161,10 +168,6 @@ function handleMouseDown(e) {
   selectionBox.height = 0;
 }
 
-const toastMsg = ref("");
-const toastStyle = ref({});
-let toastTimer = null;
-
 function showToast(msg, x, y, w, h) {
   clearTimeout(toastTimer);
   toastMsg.value = msg;
@@ -199,6 +202,7 @@ function toCssBox(item, selX, selY) {
     height: `${(maxY - minY) / sy.value}px`,
   };
 }
+
 function addResultToList(newItem, actualX, actualY) {
   const box = toCssBox(newItem, actualX, actualY);
   const existIndex = resultList.value.findIndex(
@@ -226,6 +230,7 @@ function addResultToList(newItem, actualX, actualY) {
     if (!dup) existItem.markers.push(box);
   }
 }
+
 async function handleMouseUp() {
   if (!isSelecting.value) return;
   isSelecting.value = false;
@@ -265,11 +270,12 @@ async function scanSelectionArea() {
   const actualW = Math.min(window.innerWidth, x + w + padCssX) - actualX;
   const actualH = Math.min(window.innerHeight, y + h + padCssY) - actualY;
 
-  // 🌟 核心修复：在调用 invoke 前提前锁定上下文！防止 Rust 返回太快，前端拿到旧坐标
-  currentScanContext.value = { actualX, actualY };
+  const taskId = `scan_${Date.now()}_${scanTaskIdCounter++}`;
+  scanContexts.set(taskId, { actualX, actualY });
 
   try {
     await invoke("scan_region_from_screen", {
+      taskId,
       x: Math.round(actualX * sx.value),
       y: Math.round(actualY * sy.value),
       width: Math.round(actualW * sx.value),
@@ -277,12 +283,14 @@ async function scanSelectionArea() {
     });
     return { success: true };
   } catch (err) {
+    scanContexts.delete(taskId);
     return {
       success: false,
       message: typeof err === "string" ? err : "未识别",
     };
   }
 }
+
 const handleMouseMove = (e) => {
   if (isDraggingPanel.value) {
     const panelEl = document.querySelector(".result-panel");
@@ -313,6 +321,7 @@ const initScan = async () => {
   isDraggingPanel.value = false;
   panelPosition.x = 0;
   panelPosition.y = 0;
+  scanContexts.clear(); // 每次打开清空上下文
 
   // 1. 坚决不显示遮罩
   screenReady.value = false;
@@ -424,35 +433,40 @@ onMounted(async () => {
   } catch (e) {
     console.warn("store.onChange 不可用:", e);
   }
+
   unlistenScanOpen = await listen("scan:open", initScan);
+
   overlayRef.value?.addEventListener("mousedown", handleMouseDown);
   document.addEventListener("mousemove", handleMouseMove);
   document.addEventListener("mouseup", handleMouseUp);
   window.addEventListener("keydown", handleGlobalKey);
-  // 🌟 监听流式结果
+
+  // 🌟 监听流式结果（移入 onMounted）
   unlistenPartial = await listen("qr-partial-result", (event) => {
-    const newItem = event.payload;
-    if (!currentScanContext.value) return;
-    addResultToList(
-      newItem,
-      currentScanContext.value.actualX,
-      currentScanContext.value.actualY,
-    );
+    const { taskId, item } = event.payload;
+    const ctx = scanContexts.get(taskId);
+    if (!ctx) return;
+    addResultToList(item, ctx.actualX, ctx.actualY);
   });
 
-  // 🌟 监听扫描结束（用于没扫到时的提示）
-  unlistenFinished = await listen("qr-scan-finished", () => {
-    if (resultList.value.length === 0 && currentScanContext.value) {
-      // 如果彻底扫完了还是没结果，弹提示
-      showToast(
-        t("toastNoQrCode"),
-        window.innerWidth / 2,
-        window.innerHeight / 2,
-        0,
-        0,
-      );
-    }
-    currentScanContext.value = null; // 清空上下文
+  // 🌟 监听扫描结束
+  unlistenFinished = await listen("qr-scan-finished", (event) => {
+    const { taskId } = event.payload;
+    scanContexts.delete(taskId);
+
+    // 如果彻底扫完了还是没结果，弹提示
+    // 注意：这里用 setTimeout 微调一下，防止并发多个框同时报错刷屏
+    setTimeout(() => {
+      if (resultList.value.length === 0) {
+        showToast(
+          t("toastNoQrCode"),
+          window.innerWidth / 2,
+          window.innerHeight / 2,
+          0,
+          0,
+        );
+      }
+    }, 50);
   });
 });
 
