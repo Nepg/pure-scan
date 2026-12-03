@@ -64,7 +64,7 @@ fn make_deep_config() -> DecoderConfig {
         .retry_undecoded_regions(true)
         .retry_downscaled(true)
         .retry_smoothed(true)
-        .scan_density(2, 2) // 🌟 从 1,1 改为 2,2，大幅提升速度
+        .scan_density(3, 3) // 🌟 从 1,1 改为 2,2，大幅提升速度
 }
 
 // ================= 入口 =================

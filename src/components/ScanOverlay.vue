@@ -183,6 +183,89 @@ function showToast(msg, x, y, w, h) {
 
 const MAX_RESULT_COUNT = 100;
 
+// 🌟 实时计算，跟随 resultList 的增删
+const knownQrRegions = computed(() => {
+  const regions = [];
+  const margin = 10; // 保持之前的外扩容错
+  for (const item of resultList.value) {
+    if (item.isHint) continue;
+    for (const box of item.markers || []) {
+      regions.push({
+        x: parseFloat(box.left) - margin,
+        y: parseFloat(box.top) - margin,
+        w: parseFloat(box.width) + margin * 2,
+        h: parseFloat(box.height) + margin * 2,
+      });
+    }
+  }
+  return regions;
+});
+// 🌟 辅助函数：计算矩形差集（减法）
+function subtractRect(rect, k) {
+  // rect: 用户画的框 {x, y, w, h}
+  // k: 已知区域 {x, y, w, h}
+  // 如果不相交，直接返回原区域
+  if (
+    rect.x >= k.x + k.w ||
+    rect.x + rect.w <= k.x ||
+    rect.y >= k.y + k.h ||
+    rect.y + rect.h <= k.y
+  ) {
+    return [rect];
+  }
+
+  const res = [];
+  // 上侧切块
+  if (rect.y < k.y) {
+    res.push({ x: rect.x, y: rect.y, w: rect.w, h: k.y - rect.y });
+  }
+  // 下侧切块
+  const rectBottom = rect.y + rect.h;
+  const kBottom = k.y + k.h;
+  if (rectBottom > kBottom) {
+    res.push({ x: rect.x, y: kBottom, w: rect.w, h: rectBottom - kBottom });
+  }
+
+  // 计算中间高度（左右侧切块共享这个高度，避免重叠）
+  const intersectY = Math.max(rect.y, k.y);
+  const intersectH = Math.min(rectBottom, kBottom) - intersectY;
+
+  if (intersectH > 0) {
+    // 左侧切块
+    if (rect.x < k.x) {
+      res.push({ x: rect.x, y: intersectY, w: k.x - rect.x, h: intersectH });
+    }
+    // 右侧切块
+    const rectRight = rect.x + rect.w;
+    const kRight = k.x + k.w;
+    if (rectRight > kRight) {
+      res.push({
+        x: kRight,
+        y: intersectY,
+        w: rectRight - kRight,
+        h: intersectH,
+      });
+    }
+  }
+  return res;
+}
+
+// 🌟 辅助函数：从单个区域中剔除所有已知区域，返回剩下的可用小区域
+function splitRegion(rect, knowns) {
+  let currentRegions = [rect];
+  for (const k of knowns) {
+    let nextRegions = [];
+    for (const r of currentRegions) {
+      nextRegions.push(...subtractRect(r, k));
+    }
+    currentRegions = nextRegions;
+  }
+  // 过滤掉太小的碎片（物理像素宽高需要大于 20 才能被识别，这里在 CSS 阶段直接过滤掉，节省 invoke 开销）
+  return currentRegions.filter(
+    (r) => r.w * sx.value > 24 && r.h * sy.value > 24,
+  );
+}
+
 // 子图坐标 → 屏幕 CSS 包围盒
 function toCssBox(item, selX, selY) {
   const screenPx = item.points.map((p) => ({
@@ -210,7 +293,7 @@ function addResultToList(newItem, actualX, actualY) {
   );
 
   if (existIndex === -1) {
-    if (resultList.value.length >= MAX_RESULT_COUNT) return;
+    if (resultList.value.length >= MAX_RESULT_COUNT) return null;
     resultList.value.push({
       text: newItem.text,
       format: newItem.format,
@@ -229,6 +312,7 @@ function addResultToList(newItem, actualX, actualY) {
     );
     if (!dup) existItem.markers.push(box);
   }
+  return box; // 🌟 返回 box 供调用方使用
 }
 
 async function handleMouseUp() {
@@ -270,27 +354,43 @@ async function scanSelectionArea() {
   const actualW = Math.min(window.innerWidth, x + w + padCssX) - actualX;
   const actualH = Math.min(window.innerHeight, y + h + padCssY) - actualY;
 
-  const taskId = `scan_${Date.now()}_${scanTaskIdCounter++}`;
-  scanContexts.set(taskId, { actualX, actualY });
+  // 🌟 核心逻辑：将当前框选区域与已有结果区域求差集，切成碎片
+  const originalRect = { x: actualX, y: actualY, w: actualW, h: actualH };
+  const regionsToScan = splitRegion(originalRect, knownQrRegions.value);
 
-  try {
-    await invoke("scan_region_from_screen", {
-      taskId,
-      x: Math.round(actualX * sx.value),
-      y: Math.round(actualY * sy.value),
-      width: Math.round(actualW * sx.value),
-      height: Math.round(actualH * sy.value),
-    });
-    return { success: true };
-  } catch (err) {
-    scanContexts.delete(taskId);
-    return {
-      success: false,
-      message: typeof err === "string" ? err : "未识别",
-    };
+  // 如果全被挖空了，说明这块区域都被识别过了
+  if (regionsToScan.length === 0) {
+    return { success: false, message: "该区域内的二维码均已识别" };
   }
-}
 
+  let hasSuccess = false;
+  let lastError = "";
+
+  // 对切分出来的每个小碎片并发发起扫描
+  for (const r of regionsToScan) {
+    const taskId = `scan_${Date.now()}_${scanTaskIdCounter++}`;
+    // 🌟 注意：这里存入的是切片后的子区域的左上角坐标
+    scanContexts.set(taskId, { actualX: r.x, actualY: r.y });
+
+    try {
+      await invoke("scan_region_from_screen", {
+        taskId,
+        x: Math.round(r.x * sx.value),
+        y: Math.round(r.y * sy.value),
+        width: Math.round(r.w * sx.value),
+        height: Math.round(r.h * sy.value),
+      });
+      hasSuccess = true;
+    } catch (err) {
+      scanContexts.delete(taskId);
+      lastError = typeof err === "string" ? err : "未识别";
+    }
+  }
+
+  return hasSuccess
+    ? { success: true }
+    : { success: false, message: lastError };
+}
 const handleMouseMove = (e) => {
   if (isDraggingPanel.value) {
     const panelEl = document.querySelector(".result-panel");
@@ -441,12 +541,15 @@ onMounted(async () => {
   document.addEventListener("mouseup", handleMouseUp);
   window.addEventListener("keydown", handleGlobalKey);
 
-  // 🌟 监听流式结果（移入 onMounted）
   unlistenPartial = await listen("qr-partial-result", (event) => {
     const { taskId, item } = event.payload;
     const ctx = scanContexts.get(taskId);
     if (!ctx) return;
+
+    // 🌟 直接添加到 resultList，knownQrRegions 会自动更新
     addResultToList(item, ctx.actualX, ctx.actualY);
+
+    tasksWithResults.add(taskId);
   });
 
   // 🌟 监听扫描结束
