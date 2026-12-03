@@ -1,6 +1,8 @@
 [中文](README.md) | [English](README_EN.md)
 
-<img src="./icon.png" width="64" alt="PureScan logo"># PureScan
+<img src="./icon.png" width="64" alt="PureScan logo">
+
+# PureScan
 
 A screen QR code scanner built with Tauri 2 + Vue 3. Runs entirely offline with no network requests or data uploads. Runs in the system tray and is triggered by a global shortcut to scan a selected screen region.
 

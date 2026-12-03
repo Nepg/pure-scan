@@ -1,6 +1,8 @@
 [中文](README.md) | [English](README_EN.md)
 
-<img src="./icon.png" width="64" alt="PureScan logo"># PureScan
+<img src="./icon.png" width="64" alt="PureScan logo">
+
+# PureScan
 
 基于 Tauri 2 + Vue 3 的屏幕二维码识别工具。本地离线运行，无网络请求与数据上传。程序常驻系统托盘，通过全局快捷键唤起屏幕框选进行识别。
 
