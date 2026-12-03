@@ -30,7 +30,6 @@ zedbar = { version = "0.7.0", features = [
   "image",
   "qrcode"
 ] }
-rqrr = "0.11.0"
 encoding_rs = "0.8"
 
 [features]

@@ -15,7 +15,7 @@ pub fn open_setting(app: &tauri::AppHandle, _tab: &str) {
         .find(|x| x.label == "setting")
         .cloned()
     else {
-        eprintln!("tauri.conf.json 中缺少 label 为 setting 的窗口配置");
+        // eprintln!("tauri.conf.json 中缺少 label 为 setting 的窗口配置");
         return;
     };
     match tauri::WebviewWindowBuilder::from_config(app, &cfg).and_then(|b| b.build()) {

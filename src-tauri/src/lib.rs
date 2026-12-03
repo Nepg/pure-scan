@@ -1,12 +1,12 @@
 pub mod commands;
 pub mod locale;
 pub mod qr;
+use image::RgbaImage;
 pub mod shortcut;
 pub mod tray;
 pub mod window;
-use image::GrayImage;
 use std::sync::Mutex;
-pub struct SessionState(pub Mutex<Option<qr::GrayVariants>>);
+pub struct SessionState(pub Mutex<Option<RgbaImage>>);
 
 // 装配总线
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

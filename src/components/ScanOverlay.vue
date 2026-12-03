@@ -89,7 +89,9 @@ const barcodeMarkers = computed(() =>
 );
 let unlistenScanOpen = null;
 let unlistenStore = null;
-
+let unlistenPartial = null;
+const currentScanContext = ref(null);
+let unlistenFinished = null;
 async function exitScanSession() {
   clearTimeout(toastTimer);
   toastMsg.value = "";
@@ -197,7 +199,33 @@ function toCssBox(item, selX, selY) {
     height: `${(maxY - minY) / sy.value}px`,
   };
 }
+function addResultToList(newItem, actualX, actualY) {
+  const box = toCssBox(newItem, actualX, actualY);
+  const existIndex = resultList.value.findIndex(
+    (item) => item.text === newItem.text,
+  );
 
+  if (existIndex === -1) {
+    if (resultList.value.length >= MAX_RESULT_COUNT) return;
+    resultList.value.push({
+      text: newItem.text,
+      format: newItem.format,
+      isHint: false,
+      markers: [box],
+    });
+  } else {
+    // 同一文本不同位置，补框
+    const existItem = resultList.value[existIndex];
+    const dup = (existItem.markers || []).some(
+      (m) =>
+        m.left === box.left &&
+        m.top === box.top &&
+        m.width === box.width &&
+        m.height === box.height,
+    );
+    if (!dup) existItem.markers.push(box);
+  }
+}
 async function handleMouseUp() {
   if (!isSelecting.value) return;
   isSelecting.value = false;
@@ -208,45 +236,9 @@ async function handleMouseUp() {
   showSelection.value = false;
 
   try {
-    const scanRet = await scanSelectionArea();
-    if (scanRet.success && scanRet.dataList.length > 0) {
-      for (const newItem of scanRet.dataList) {
-        const box = toCssBox(newItem, selX, selY);
-        const existIndex = resultList.value.findIndex(
-          (item) => item.text === newItem.text,
-        );
-
-        if (existIndex === -1) {
-          if (resultList.value.length >= MAX_RESULT_COUNT) {
-            showToast(t("toastResultMax"), selX, selY, selW, selH);
-            continue;
-          }
-          resultList.value.push({
-            text: newItem.text,
-            format: newItem.format,
-            isHint: false,
-            markers: [box], // ← 每个结果项自带自己的框
-          });
-        } else {
-          const existItem = resultList.value[existIndex];
-          // 同一文本可能出现在屏幕不同位置，不同位置才补框
-          const dup = (existItem.markers || []).some(
-            (m) =>
-              m.left === box.left &&
-              m.top === box.top &&
-              m.width === box.width &&
-              m.height === box.height,
-          );
-          if (!dup) existItem.markers.push(box);
-          showToast(t("toastDuplicateResult"), selX, selY, selW, selH);
-          existItem._flashRepeat = true;
-          setTimeout(() => {
-            existItem._flashRepeat = false;
-          }, 2000);
-        }
-      }
-    } else {
-      showToast(t("toastNoQrCode"), selX, selY, selW, selH);
+    const scanCtx = await scanSelectionArea();
+    if (!scanCtx.success && scanCtx.message) {
+      showToast(scanCtx.message, selX, selY, selW, selH);
     }
   } catch (err) {
     console.error("识别出错", err);
@@ -260,26 +252,37 @@ async function scanSelectionArea() {
   const w = Math.abs(selectionBox.width);
   const h = Math.abs(selectionBox.height);
   if (w < 10 || h < 10) {
-    return { success: false, dataList: [] };
+    return { success: false, message: t("toastNoQrCode") };
   }
+
+  const baseMin = Math.min(w, h);
+  const padPx = Math.max(24, baseMin * 0.25);
+  const padCssX = padPx / sx.value;
+  const padCssY = padPx / sy.value;
+
+  const actualX = Math.max(0, x - padCssX);
+  const actualY = Math.max(0, y - padCssY);
+  const actualW = Math.min(window.innerWidth, x + w + padCssX) - actualX;
+  const actualH = Math.min(window.innerHeight, y + h + padCssY) - actualY;
+
+  // 🌟 核心修复：在调用 invoke 前提前锁定上下文！防止 Rust 返回太快，前端拿到旧坐标
+  currentScanContext.value = { actualX, actualY };
+
   try {
-    // ⚠️这里直接得到数组，不是单个对象
-    const dataList = await invoke("scan_region_from_screen", {
-      x: Math.round(x * sx.value),
-      y: Math.round(y * sy.value),
-      width: Math.round(w * sx.value),
-      height: Math.round(h * sy.value),
+    await invoke("scan_region_from_screen", {
+      x: Math.round(actualX * sx.value),
+      y: Math.round(actualY * sy.value),
+      width: Math.round(actualW * sx.value),
+      height: Math.round(actualH * sy.value),
     });
-    return { success: true, dataList };
+    return { success: true };
   } catch (err) {
     return {
       success: false,
-      dataList: [],
       message: typeof err === "string" ? err : "未识别",
     };
   }
 }
-
 const handleMouseMove = (e) => {
   if (isDraggingPanel.value) {
     const panelEl = document.querySelector(".result-panel");
@@ -426,9 +429,36 @@ onMounted(async () => {
   document.addEventListener("mousemove", handleMouseMove);
   document.addEventListener("mouseup", handleMouseUp);
   window.addEventListener("keydown", handleGlobalKey);
+  // 🌟 监听流式结果
+  unlistenPartial = await listen("qr-partial-result", (event) => {
+    const newItem = event.payload;
+    if (!currentScanContext.value) return;
+    addResultToList(
+      newItem,
+      currentScanContext.value.actualX,
+      currentScanContext.value.actualY,
+    );
+  });
+
+  // 🌟 监听扫描结束（用于没扫到时的提示）
+  unlistenFinished = await listen("qr-scan-finished", () => {
+    if (resultList.value.length === 0 && currentScanContext.value) {
+      // 如果彻底扫完了还是没结果，弹提示
+      showToast(
+        t("toastNoQrCode"),
+        window.innerWidth / 2,
+        window.innerHeight / 2,
+        0,
+        0,
+      );
+    }
+    currentScanContext.value = null; // 清空上下文
+  });
 });
 
 onBeforeUnmount(() => {
+  unlistenPartial?.();
+  unlistenFinished?.();
   unlistenScanOpen?.();
   unlistenStore?.();
   overlayRef.value?.removeEventListener("mousedown", handleMouseDown);

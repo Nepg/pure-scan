@@ -1,5 +1,4 @@
 use crate::{SessionState, qr, shortcut};
-use qr::GrayVariants;
 use serde::Serialize;
 use tauri::{Emitter, Manager, State};
 
@@ -9,38 +8,37 @@ pub struct ScreenInfo {
     pub height: u32,
 }
 
-// 接收原图和坐标，直接在 Rust 裁剪并识别
 #[tauri::command]
 pub fn scan_region_from_screen(
+    app: tauri::AppHandle, // 增加这个参数
     state: State<'_, SessionState>,
     x: u32,
     y: u32,
     width: u32,
     height: u32,
-) -> Result<Vec<qr::ScanResult>, String> {
-    let lock = state.0.lock().unwrap();
-    let variants = lock.as_ref().ok_or_else(|| "缓存为空".to_string())?;
+) -> Result<(), String> {
+    // 锁的生命周期仅限取出数据，尽早释放
+    let cropped_rgba = {
+        let lock = state.0.lock().unwrap();
+        let img = lock.as_ref().ok_or_else(|| "缓存为空".to_string())?;
 
-    let img_w = variants.width();
-    let img_h = variants.height();
-    if x >= img_w || y >= img_h {
-        return Err("坐标超出图像范围".to_string());
-    }
+        let img_w = img.width();
+        let img_h = img.height();
+        if x >= img_w || y >= img_h {
+            return Err("坐标超出图像范围".to_string());
+        }
 
-    let crop_w = width.min(img_w - x);
-    let crop_h = height.min(img_h - y);
+        let crop_w = width.min(img_w - x);
+        let crop_h = height.min(img_h - y);
 
-    // 一次裁出两路投影，交给 scan_variants 决定用哪条
-    let cropped = variants
-        .crop(x, y, crop_w, crop_h)
-        .ok_or_else(|| "裁剪区域越界".to_string())?;
+        image::imageops::crop_imm(img, x, y, crop_w, crop_h).to_image()
+    };
 
-    qr::scan_variants(&cropped)
-}
+    // 调用流式扫描函数
+    qr::scan_rgba_image_stream(&app, &cropped_rgba);
 
-#[tauri::command]
-pub fn clear_session_cache(state: State<'_, SessionState>) {
-    *state.0.lock().unwrap() = None;
+    // 立即返回，告诉前端：我已经开始工作了，结果通过事件发给你
+    Ok(())
 }
 
 #[tauri::command]
@@ -63,15 +61,17 @@ pub fn capture_screen(
     }
 
     let image = target_monitor.capture_image().map_err(|e| e.to_string())?;
+    let width = image.width();
+    let height = image.height();
 
-    // 取代原来的单一灰度：同时生成 luma 与 max 两路投影
-    let variants = GrayVariants::from_rgba(&image).ok_or_else(|| "生成灰度投影失败".to_string())?;
-
-    let width = variants.width();
-    let height = variants.height();
-    *state.0.lock().unwrap() = Some(variants);
+    // 直接存 RGBA，不搞任何预计算
+    *state.0.lock().unwrap() = Some(image);
 
     Ok(ScreenInfo { width, height })
+}
+#[tauri::command]
+pub fn clear_session_cache(state: State<'_, SessionState>) {
+    *state.0.lock().unwrap() = None;
 }
 
 #[tauri::command]
