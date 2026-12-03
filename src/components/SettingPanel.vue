@@ -41,7 +41,7 @@
       </div>
     </section>
     <div class="setting-footer is-selectable">
-      <span>version 0.1.0</span>
+      <span>version {{ appVersion }}</span>
       <span class="dot">·</span>
       <span>GitHub: Nepg/pure-scan</span>
     </div>
@@ -53,6 +53,9 @@ import { ref, watch, onMounted, onUnmounted } from "vue";
 import { Store } from "@tauri-apps/plugin-store";
 import { invoke } from "@tauri-apps/api/core";
 import { t } from "../locales/index.js";
+
+import { version } from "../../package.json";
+const appVersion = version;
 
 let store = null;
 let unlistenKey = null;
