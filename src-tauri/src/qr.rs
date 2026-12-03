@@ -1,31 +1,27 @@
 use encoding_rs::GBK;
 use image::{
-    DynamicImage, GrayImage, Luma, RgbaImage,
+    GrayImage, Luma, RgbaImage,
     imageops::{self, FilterType},
 };
 use tauri::Emitter;
 use zedbar::config::QrCode;
 use zedbar::scanner::FinderRegion;
 use zedbar::{DecoderConfig, Image, Scanner};
-
 #[derive(serde::Serialize, Debug, Clone)]
 pub struct Point {
     pub x: f32,
     pub y: f32,
 }
-
 #[derive(serde::Serialize, Debug, Clone)]
 pub struct ScanResult {
     pub text: String,
     pub format: String,
     pub points: Vec<Point>,
 }
-
 struct ScanOutcome {
     decoded: Vec<ScanResult>,
     finder_regions: Vec<FinderRegion>,
 }
-
 // ================= 色彩投影枚举与生成 =================
 #[derive(Clone, Copy)]
 enum ChannelMode {
@@ -33,7 +29,6 @@ enum ChannelMode {
     Red,
     Blue,
 }
-
 fn generate_projection(rgba: &RgbaImage, mode: ChannelMode) -> GrayImage {
     let (w, h) = (rgba.width(), rgba.height());
     let mut buf = Vec::with_capacity((w as usize) * (h as usize));
@@ -50,7 +45,6 @@ fn generate_projection(rgba: &RgbaImage, mode: ChannelMode) -> GrayImage {
     }
     GrayImage::from_raw(w, h, buf).unwrap()
 }
-
 // ================= 两种 ZBar 配置 =================
 fn make_fast_config() -> DecoderConfig {
     DecoderConfig::new()
@@ -58,7 +52,6 @@ fn make_fast_config() -> DecoderConfig {
         .test_inverted(true)
         .retry_undecoded_regions(true)
 }
-
 fn make_deep_config() -> DecoderConfig {
     DecoderConfig::new()
         .enable(QrCode)
@@ -68,68 +61,61 @@ fn make_deep_config() -> DecoderConfig {
         .retry_smoothed(true)
         .scan_density(1, 1)
 }
-
 // ================= 入口 =================
 pub fn scan_rgba_image_stream(app: &tauri::AppHandle, rgba: &RgbaImage) {
     // 🌟 用 Vec 替代 HashSet，这样可以结合坐标判断
     let mut emitted_results: Vec<ScanResult> = Vec::new();
-
-    let mut emit_res = |res: Vec<ScanResult>| {
-        for item in res {
-            // 判断是否已经发过：文本相同 且 坐标距离很近（< 30px）
-            let is_dup = emitted_results
-                .iter()
-                .any(|r| r.text == item.text && points_close(&r.points, &item.points, 30.0));
-
-            if !is_dup {
-                emitted_results.push(item.clone()); // 记录到已发送列表中
-                let _ = app.emit("qr-partial-result", item); // 发往前端
-            }
-        }
-    };
-
+    // ================== 第一梯队：极速通道 ==================
     let luma = imageops::grayscale(rgba);
-    if let Ok(res) = scan_gray_with_config(&luma, false) {
-        emit_res(res);
-    }
     let max_img = generate_projection(rgba, ChannelMode::Max);
-    if let Ok(res) = scan_gray_with_config(&max_img, false) {
-        emit_res(res);
+    // 1. 标准灰度极速扫
+    if let Ok(res) = scan_gray_with_config(&luma, false) {
+        emit_unique_results(app, &mut emitted_results, res);
     }
-
-    eprintln!("深度扫描...");
-    if let Ok(res) = scan_gray_with_config(&luma, true) {
-        emit_res(res);
+    // 2. 如果标准灰度没扫全，换 Max 投影极速扫
+    if emitted_results.is_empty() {
+        if let Ok(res) = scan_gray_with_config(&max_img, false) {
+            emit_unique_results(app, &mut emitted_results, res);
+        }
     }
-    if let Ok(res) = scan_gray_with_config(&max_img, true) {
-        emit_res(res);
-    }
-
+    // 结束信号
     let _ = app.emit("qr-scan-finished", ());
+}
+/// 辅助函数：负责去重并发往前端
+fn emit_unique_results(
+    app: &tauri::AppHandle,
+    emitted: &mut Vec<ScanResult>,
+    res: Vec<ScanResult>,
+) {
+    for item in res {
+        // 判断是否已经发过：文本相同 且 坐标距离很近（< 30px）
+        let is_dup = emitted
+            .iter()
+            .any(|r| r.text == item.text && points_close(&r.points, &item.points, 30.0));
+        if !is_dup {
+            emitted.push(item.clone()); // 记录到已发送列表中
+            let _ = app.emit("qr-partial-result", item); // 发往前端
+        }
+    }
 }
 // =================单图扫描 =================
 fn scan_gray_with_config(gray_img: &GrayImage, is_deep: bool) -> Result<Vec<ScanResult>, String> {
     let width = gray_img.width();
     let height = gray_img.height();
     let min_dim = width.min(height);
-
     let mut all_results: Vec<ScanResult> = Vec::new();
     let mut pending_regions = Vec::new();
     let mut scale_factor = 1.0;
-
     //  1. 小图强制放大 3 倍
     let mut working_img = gray_img.clone();
     if min_dim <= 300 {
         working_img = imageops::resize(&working_img, width * 3, height * 3, FilterType::Lanczos3);
         scale_factor = 3.0;
     }
-
     let working_w = working_img.width();
     let working_h = working_img.height();
-
     let base_pad = (min_dim as f32 * 0.1).max(24.0) as u32;
     let pad_size = (base_pad as f32 * scale_factor) as u32;
-
     // ================= 第一轮：全局粗筛 =================
     let (padded_img, pad_offset) = add_padding(&working_img, pad_size);
     let run_config1 = if is_deep {
@@ -137,7 +123,6 @@ fn scan_gray_with_config(gray_img: &GrayImage, is_deep: bool) -> Result<Vec<Scan
     } else {
         make_fast_config()
     };
-
     if let Some(outcome) = try_scan(&padded_img, run_config1) {
         let mut decoded = outcome.decoded;
         for res in &mut decoded {
@@ -147,29 +132,24 @@ fn scan_gray_with_config(gray_img: &GrayImage, is_deep: bool) -> Result<Vec<Scan
             }
         }
         merge_unique(&mut all_results, decoded);
-
         if scale_factor == 1.0 {
             pending_regions = outcome.finder_regions;
         }
     }
-
     // ================= 第二轮：局部靶向重试 =================
     if !pending_regions.is_empty() {
         // 🌟 核心修复：传入 pad_offset，因为 FinderRegion 是基于加过白边的图找出来的
         let targeted = retry_regions_with_zedbar(gray_img, &pending_regions, pad_offset);
         merge_unique(&mut all_results, targeted);
     }
-
     if !all_results.is_empty() {
         return Ok(all_results);
     }
-
     // ================= 第三轮：全图增强兜底 =================
     let mut enhanced_bytes = working_img.clone().into_raw();
     let (min_val, max_val) = enhanced_bytes
         .iter()
         .fold((255u8, 0u8), |(mn, mx), &v| (mn.min(v), mx.max(v)));
-
     let enhanced_img = if max_val > min_val && (max_val - min_val) <= 200 {
         let factor = 255.0 / (max_val - min_val) as f32;
         for v in enhanced_bytes.iter_mut() {
@@ -179,14 +159,12 @@ fn scan_gray_with_config(gray_img: &GrayImage, is_deep: bool) -> Result<Vec<Scan
     } else {
         working_img.clone()
     };
-
     let (padded_enh, pad_off_enh) = add_padding(&enhanced_img, pad_size);
     let run_config2 = if is_deep {
         make_deep_config()
     } else {
         make_fast_config()
     };
-
     if let Some(mut outcome) = try_scan(&padded_enh, run_config2) {
         for item in &mut outcome.decoded {
             for p in &mut item.points {
@@ -196,10 +174,8 @@ fn scan_gray_with_config(gray_img: &GrayImage, is_deep: bool) -> Result<Vec<Scan
         }
         return Ok(outcome.decoded);
     }
-
     Err("未识别到二维码".to_string())
 }
-
 // ================= 辅助函数 =================
 #[tauri::command]
 pub fn scan_qr_from_image_data(
@@ -212,7 +188,6 @@ pub fn scan_qr_from_image_data(
     let luma = imageops::grayscale(&img);
     scan_gray_with_config(&luma, false)
 }
-
 fn add_padding(img: &GrayImage, padding: u32) -> (GrayImage, u32) {
     let new_w = img.width() + padding * 2;
     let new_h = img.height() + padding * 2;
@@ -220,7 +195,6 @@ fn add_padding(img: &GrayImage, padding: u32) -> (GrayImage, u32) {
     imageops::overlay(&mut padded, img, padding as i64, padding as i64);
     (padded, padding)
 }
-
 fn center_of(pts: &[Point]) -> Option<(f32, f32)> {
     if pts.is_empty() {
         return None;
@@ -230,7 +204,6 @@ fn center_of(pts: &[Point]) -> Option<(f32, f32)> {
     let sy: f32 = pts.iter().map(|p| p.y).sum();
     Some((sx / n, sy / n))
 }
-
 fn points_close(a: &[Point], b: &[Point], threshold: f32) -> bool {
     match (center_of(a), center_of(b)) {
         (Some((ax, ay)), Some((bx, by))) => {
@@ -241,7 +214,6 @@ fn points_close(a: &[Point], b: &[Point], threshold: f32) -> bool {
         _ => true,
     }
 }
-
 fn merge_unique(dst: &mut Vec<ScanResult>, src: Vec<ScanResult>) {
     for res in src {
         let is_dup = dst
@@ -252,11 +224,9 @@ fn merge_unique(dst: &mut Vec<ScanResult>, src: Vec<ScanResult>) {
         }
     }
 }
-
 fn get_region_bounds(region: &FinderRegion) -> (u32, u32, u32, u32) {
     (region.x, region.y, region.width, region.height)
 }
-
 fn retry_regions_with_zedbar(
     original_img: &GrayImage,
     regions: &[FinderRegion],
@@ -265,31 +235,25 @@ fn retry_regions_with_zedbar(
     let mut results = Vec::new();
     let img_w = original_img.width();
     let img_h = original_img.height();
-
     let mut candidates: Vec<&FinderRegion> = regions
         .iter()
         .filter(|r| r.width >= 16 && r.height >= 16)
         .collect();
     candidates.sort_by_key(|r| std::cmp::Reverse(r.width as u64 * r.height as u64));
     candidates.truncate(10);
-
     for region in candidates {
         let (rx, ry, rw, rh) = get_region_bounds(region);
-
         // 🌟 核心修复：减去 pad_offset，把坐标还原到原始 gray_img 的坐标系下
         let real_rx = rx.saturating_sub(pad_offset);
         let real_ry = ry.saturating_sub(pad_offset);
-
         let padding = (rw.max(rh) as f32 * 0.5).max(32.0) as u32;
         let crop_x = real_rx.saturating_sub(padding);
         let crop_y = real_ry.saturating_sub(padding);
         let crop_w = (rw + padding * 2).min(img_w.saturating_sub(crop_x));
         let crop_h = (rh + padding * 2).min(img_h.saturating_sub(crop_y));
-
         if crop_w < 20 || crop_h < 20 {
             continue;
         }
-
         let cropped = imageops::crop_imm(original_img, crop_x, crop_y, crop_w, crop_h).to_image();
         let scale = 3;
         let scaled = imageops::resize(
@@ -299,7 +263,6 @@ fn retry_regions_with_zedbar(
             FilterType::Lanczos3,
         );
         let (padded_scaled, pad_off) = add_padding(&scaled, 24);
-
         if let Some(outcome) = try_scan(&padded_scaled, make_deep_config()) {
             let mut local_results = outcome.decoded;
             for res in &mut local_results {
@@ -313,20 +276,16 @@ fn retry_regions_with_zedbar(
     }
     results
 }
-
 fn try_scan(gray_img: &GrayImage, config: DecoderConfig) -> Option<ScanOutcome> {
     let width = gray_img.width();
     let height = gray_img.height();
     let raw_bytes = gray_img.as_raw();
-
     let mut zimg = match Image::from_gray(raw_bytes.as_slice(), width, height) {
         Ok(img) => img,
         Err(_) => return None,
     };
-
     let mut scanner = Scanner::with_config(config);
     let scan_result = scanner.scan(&mut zimg);
-
     let mut decoded = Vec::new();
     for sym in scan_result.symbols() {
         let Some(raw_bytes) = sym.raw_data() else {
@@ -353,7 +312,6 @@ fn try_scan(gray_img: &GrayImage, config: DecoderConfig) -> Option<ScanOutcome> 
             points,
         });
     }
-
     let finder_regions = scan_result.finder_regions().to_vec();
     if decoded.is_empty() && finder_regions.is_empty() {
         None
