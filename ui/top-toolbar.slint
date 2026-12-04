@@ -1,0 +1,40 @@
+// ui/top-toolbar.slint
+import { Button } from "std-widgets.slint";
+
+export component TopToolbar inherits Rectangle {
+    // 对外发送的回调
+    callback manual-select(); // 手动重选（重置）
+    callback exit();          // 退出扫码
+
+    width: 160px;
+    height: 40px;
+    background: #2a2a2ae6; // 深色半透明
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: #444;
+
+    HorizontalLayout {
+        padding: 4px;
+        spacing: 8px;
+        alignment: center;
+
+        Button {
+            text: "重新框选";
+            clicked => { root.manual-select(); }
+            // 如果你觉得默认样式不够极简，可以在这里覆盖样式，或者用 Rectangle+TouchArea 自己画
+        }
+        
+        // 竖线分割
+        Rectangle {
+            width: 1px;
+            background: #555;
+            height: 20px;
+
+        }
+
+        Button {
+            text: "退出";
+            clicked => { root.exit(); }
+        }
+    }
+}

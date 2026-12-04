@@ -1,0 +1,84 @@
+// ui/selection-overlay.slint
+import { MarkerBox, ScanResultItem } from "models.slint";
+
+export component SelectionOverlay inherits Rectangle {
+    // 接收外部数据 (双向绑定，因为要修改)
+    in-out property <bool> is-selecting: false;
+    in-out property <length> sel-x: 0px;
+    in-out property <length> sel-y: 0px;
+    in-out property <length> sel-w: 0px;
+    in-out property <length> sel-h: 0px;
+    in property <[ScanResultItem]> barcodes;
+
+    // 向外发事件 (类似 Vue 的 emit)
+    callback scan-region(x: length, y: length, w: length, h: length);
+
+    background: transparent;
+
+    // --- 四块遮罩 ---
+    if (!root.is-selecting && root.sel-w == 0px) : Rectangle {
+        background: transparent;
+    }
+    
+    if (root.is-selecting || root.sel-w > 0px) : Rectangle {
+        background: transparent;
+        Rectangle { background: #00000080; x: 0; y: 0; width: parent.width; height: Math.min(root.sel-y, root.sel-y + root.sel-h); }
+        Rectangle { background: #00000080; x: 0; y: Math.max(root.sel-y, root.sel-y + root.sel-h); width: parent.width; height: parent.height - self.y; }
+        Rectangle { background: #00000080; x: 0; y: Math.min(root.sel-y, root.sel-y + root.sel-h); width: Math.min(root.sel-x, root.sel-x + root.sel-w); height: Math.abs(root.sel-h); }
+        Rectangle { background: #00000080; x: Math.max(root.sel-x, root.sel-x + root.sel-w); y: Math.min(root.sel-y, root.sel-y + root.sel-h); width: parent.width - self.x; height: Math.abs(root.sel-h); }
+    }
+
+    // --- 选区高亮边框 ---
+    if (root.sel-w > 0px && root.sel-h > 0px) : Rectangle {
+        x: Math.min(root.sel-x, root.sel-x + root.sel-w);
+        y: Math.min(root.sel-y, root.sel-y + root.sel-h);
+        width: Math.abs(root.sel-w);
+        height: Math.abs(root.sel-h);
+        border-width: 2px;
+        border-color: #3b82f6;
+    }
+
+    // --- 识别结果绿框 ---
+    for barcode in root.barcodes : Rectangle {
+        for marker in barcode.markers : Rectangle {
+            x: marker.left;
+            y: marker.top;
+            width: marker.width;
+            height: marker.height;
+            border-width: 2px;
+            border-color: #22c55e;
+            background: #22c55e14;
+        }
+    }
+
+    // --- 鼠标交互层 ---
+    TouchArea {
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                root.is-selecting = true;
+                root.sel-x = self.mouse-x;
+                root.sel-y = self.mouse-y;
+                root.sel-w = 0px;
+                root.sel-h = 0px;
+            }
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.up) {
+                root.is-selecting = false;
+                if (Math.abs(root.sel-w) > 10px && Math.abs(root.sel-h) > 10px) {
+                    root.scan-region(
+                        Math.min(root.sel-x, root.sel-x + root.sel-w),
+                        Math.min(root.sel-y, root.sel-y + root.sel-h),
+                        Math.abs(root.sel-w),
+                        Math.abs(root.sel-h)
+                    );
+                }
+            }
+        }
+        
+        moved => {
+            if (root.is-selecting) {
+                root.sel-w = self.mouse-x - root.sel-x;
+                root.sel-h = self.mouse-y - root.sel-y;
+            }
+        }
+    }
+}

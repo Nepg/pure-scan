@@ -1,16 +1,27 @@
 [package]
-name = "pure-scan-v2"
+name = "pure-scan"
 version = "0.1.0"
 edition = "2024"
-
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+description = "A high performance QR scanner without WebView"
 
 [dependencies]
+# Slint 核心
 slint = "1.19.0"
 
+# 核心依赖
+xcap = "0.9.10"
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
+zedbar = { version = "0.7.0", features = ["image", "qrcode"] }
+encoding_rs = "0.8"
+serde = { version = "1.0", features = ["derive"] }
+global-hotkey = "0.11.0"
 [build-dependencies]
 slint-build = "1.19.0"
 
 [profile.release]
+panic = "abort"
 codegen-units = 1
 lto = true
+opt-level = "s"
+strip = true
+incremental = false

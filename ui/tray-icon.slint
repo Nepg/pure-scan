@@ -1,0 +1,15 @@
+// ui/tray-icon.slint
+export component TrayIcon inherits SystemTrayIcon {
+    icon: @image-url("tray-icon.png");
+    tooltip: "PureScan";
+    title: "PureScan";
+    callback request-scan();
+    callback request-settings();
+    callback request-quit();
+    Menu {
+        MenuItem { title: "扫描"; activated => { root.request-scan(); } }
+        MenuItem { title: "设置"; activated => { root.request-settings(); } }
+        MenuSeparator {}
+        MenuItem { title: "退出"; activated => { root.request-quit(); } }
+    }
+}

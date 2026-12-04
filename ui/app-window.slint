@@ -1,18 +1,71 @@
-import { Button, VerticalBox } from "std-widgets.slint";
+// ui/scan-window.slint
+import { SelectionOverlay } from "selection-overlay.slint";
+import { ResultPanel } from "result-panel.slint";
+import { TopToolbar } from "top-toolbar.slint";
+import { ScanResultItem } from "models.slint";
+export { SettingsWindow } from "settings-window.slint";
+export { TrayIcon } from "tray-icon.slint";
 
-export component AppWindow inherits Window {
-    in-out property <int> counter: 42;
-    callback request-increase-value();
-    VerticalBox {
-        Text {
-            text: "Counter: \{root.counter}";
-        }
+export component ScanWindow inherits Window {
+    title: "PureScan";
+    background: transparent;
+    no-frame: true;
+    always-on-top: true;
+    
+    // 核心状态数据
+    in-out property <bool> is-selecting: false;
+    in-out property <length> sel-x: 0px;
+    in-out property <length> sel-y: 0px;
+    in-out property <length> sel-w: 0px;
+    in-out property <length> sel-h: 0px;
+    in-out property <[ScanResultItem]> barcodes;
 
-        Button {
-            text: "Increase value";
-            clicked => {
-                root.request-increase-value();
-            }
+    // 对外回调 (交由 main.rs 处理)
+    callback scan-region(x: length, y: length, w: length, h: length);
+    callback exit-session();
+    callback copy-text(text: string);
+
+    // 1. 底图垫底 (纯透明)
+    Rectangle { background: transparent; width: 100%; height: 100%; }
+
+    // 2. 遮罩与框选组件
+    SelectionOverlay {
+        width: 100%;
+        height: 100%;
+        is-selecting <=> root.is-selecting;
+        sel-x <=> root.sel-x;
+        sel-y <=> root.sel-y;
+        sel-w <=> root.sel-w;
+        sel-h <=> root.sel-h;
+        barcodes: root.barcodes;
+        scan-region(x, y, w, h) => { root.scan-region(x, y, w, h); }
+    }
+
+    // 3. 顶部工具栏 (还原 Vue 的逻辑)
+    TopToolbar {
+        // 居中靠上
+        x: (parent.width - self.width) / 2;
+        y: 20px;
+        
+        manual-select => {
+            // 重置选区
+            root.is-selecting = false;
+            root.sel-x = 0px;
+            root.sel-y = 0px;
+            root.sel-w = 0px;
+            root.sel-h = 0px;
         }
+        
+        exit => {
+            root.exit-session();
+        }
+    }
+
+    // 4. 结果面板组件
+    if (root.barcodes.length > 0) : ResultPanel {
+        x: parent.width - 300px;
+        y: 80px; // 稍微往下挪一点，避开工具栏
+        barcodes: root.barcodes;
+        copy-text(text) => { root.copy-text(text); }
     }
 }

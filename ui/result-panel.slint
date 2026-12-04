@@ -1,0 +1,54 @@
+// ui/result-panel.slint
+import { ScanResultItem } from "models.slint";
+
+export component ResultPanel inherits Rectangle {
+    in property <[ScanResultItem]> barcodes;
+    callback copy-text(text: string);
+    callback close-panel();
+
+    width: 280px;
+    height: Math.min(100px, root.barcodes.length * 50px + 40px);
+    background: #1e1e1ee6;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: #333;
+    
+    VerticalLayout {
+        padding: 10px;
+        spacing: 5px;
+        Text {
+            text: "扫码结果 (" + root.barcodes.length + ")";
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        
+        Flickable {
+            vertical-stretch: 1;
+            content-height: root.barcodes.length * 45px;
+            VerticalLayout {
+                for barcode in root.barcodes : Rectangle {
+                    height: 40px;
+                    background: #2a2a2a;
+                    border-radius: 4px;
+                    
+                    HorizontalLayout {
+                        padding-left: 10px;
+                        padding-right: 10px;
+                        alignment: center;
+                        Text {
+                            text: barcode.text;
+                            color: #e0e0e0;
+                            overflow: elide;
+                            vertical-alignment: center;
+                        }
+                    }
+                    
+                    TouchArea {
+                        clicked => { root.copy-text(barcode.text); }
+                    }
+                }
+            }
+        }
+    }
+}

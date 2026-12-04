@@ -1,0 +1,13 @@
+// ui/models.slint
+export struct MarkerBox {
+    left: length,
+    top: length,
+    width: length,
+    height: length,
+}
+
+export struct ScanResultItem {
+    text: string,
+    format: string,
+    markers: [MarkerBox],
+}
